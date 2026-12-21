@@ -1,6 +1,9 @@
 import cookieParser from "cookie-parser";
 import express from "express";
 import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
+import { env } from "./env.js";
+import { HttpError } from "./lib/errors.js";
 import { loadUser } from "./lib/auth.js";
 import { errorHandler, notFoundHandler } from "./lib/errors.js";
 import { csrfGuard } from "./lib/security.js";
@@ -16,6 +19,16 @@ import { gamesRouter } from "./routes/games.js";
 import { adminRouter } from "./routes/admin.js";
 import { coachesRouter } from "./routes/coaches.js";
 
+/** A broad cap on state-changing requests per IP, on top of the stricter sign-in and contact limits. */
+const writeLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 150,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skip: (req) => req.method === "GET" || req.method === "HEAD" || env().NODE_ENV === "test",
+  handler: (_req, _res, next) => next(new HttpError(429, "RATE_LIMITED", "You're doing that too often. Please wait a few minutes and try again.")),
+});
+
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -26,6 +39,7 @@ export function createApp() {
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
   app.use(csrfGuard);
+  app.use(writeLimiter);
   app.use(loadUser);
   app.use((_req, res, next) => {
     res.set("Cache-Control", "no-store");
