@@ -8,6 +8,7 @@ Sports venue booking and management platform: players find and book courts, turf
 - **API:** Node.js, Express 5, TypeScript, Zod validation (shared with the browser)
 - **Database:** PostgreSQL with Prisma. Double booking is blocked by a database exclusion constraint.
 - **Payments:** Razorpay · **Email:** Gmail (SMTP) or Resend · **Hosting:** Vercel
+- **Mobile:** Expo (React Native) app for Android and iOS in `mobile/`. See [mobile/README.md](mobile/README.md).
 
 ## Run locally
 
@@ -51,6 +52,7 @@ For email, the free option is Gmail: turn on 2-Step Verification, create an app 
 
 ```
 api/            Vercel serverless entry for the API
+mobile/         Expo (React Native) app for players
 server/         Express app, routes, services
 prisma/         Schema, migrations, seed
 shared/         Validation schemas and types used by both web and API
