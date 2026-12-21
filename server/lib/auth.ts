@@ -20,6 +20,14 @@ export async function createSessionToken(user: Pick<User, "id" | "tokenVersion">
     .sign(secret());
 }
 
+/** The mobile app sends this header and keeps the session token itself instead of a cookie. */
+export const MOBILE_CLIENT_HEADER = "x-cyt-client";
+
+export function isMobileClient(req: Request) {
+  return req.get(MOBILE_CLIENT_HEADER) === "mobile";
+}
+
+/** Sets the session cookie and returns the token, which only the mobile app receives in a response body. */
 export async function setSessionCookie(res: Response, user: Pick<User, "id" | "tokenVersion">) {
   const token = await createSessionToken(user);
   res.cookie(SESSION_COOKIE, token, {
@@ -29,6 +37,12 @@ export async function setSessionCookie(res: Response, user: Pick<User, "id" | "t
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
   });
+  return token;
+}
+
+/** Extra response fields for a fresh session: the token for the mobile app, nothing for browsers. */
+export function sessionTokenField(req: Request, token: string) {
+  return isMobileClient(req) ? { token } : {};
 }
 
 export function clearSessionCookie(res: Response) {
@@ -55,7 +69,9 @@ declare module "express-serve-static-core" {
 }
 
 async function readSession(req: Request): Promise<User | null> {
-  const token: unknown = req.cookies?.[SESSION_COOKIE];
+  const header = req.get("authorization");
+  const bearer = header?.startsWith("Bearer ") ? header.slice(7).trim() : undefined;
+  const token: unknown = bearer || req.cookies?.[SESSION_COOKIE];
   if (typeof token !== "string" || !token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });

@@ -16,7 +16,7 @@ import { prisma } from "../db.js";
 import { env } from "../env.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { handler } from "../lib/async.js";
-import { clearSessionCookie, requireAuth, setSessionCookie, toPublicUser } from "../lib/auth.js";
+import { clearSessionCookie, requireAuth, sessionTokenField, setSessionCookie, toPublicUser } from "../lib/auth.js";
 import { HttpError, badRequest, conflict, unauthorized } from "../lib/errors.js";
 import { escapeHtml, sendMail } from "../lib/mailer.js";
 
@@ -49,8 +49,8 @@ authRouter.post(
       const user = await prisma.user.create({
         data: { name: input.name, email: input.email, passwordHash, role: input.role },
       });
-      await setSessionCookie(res, user);
-      res.status(201).json({ user: toPublicUser(user) });
+      const token = await setSessionCookie(res, user);
+      res.status(201).json({ user: toPublicUser(user), ...sessionTokenField(req, token) });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
         throw conflict("An account with this email already exists. Try signing in instead.");
@@ -74,8 +74,8 @@ authRouter.post(
       throw unauthorized("Incorrect email or password");
     }
     if (user.disabled) throw new HttpError(403, "ACCOUNT_DISABLED", "This account has been disabled. Contact support.");
-    await setSessionCookie(res, user);
-    res.json({ user: toPublicUser(user) });
+    const token = await setSessionCookie(res, user);
+    res.json({ user: toPublicUser(user), ...sessionTokenField(req, token) });
   }),
 );
 
@@ -120,8 +120,8 @@ authRouter.post(
           });
     }
     if (user.disabled) throw new HttpError(403, "ACCOUNT_DISABLED", "This account has been disabled. Contact support.");
-    await setSessionCookie(res, user);
-    res.json({ user: toPublicUser(user) });
+    const token = await setSessionCookie(res, user);
+    res.json({ user: toPublicUser(user), ...sessionTokenField(req, token) });
   }),
 );
 
@@ -176,8 +176,8 @@ authRouter.post(
       where: { id: current.id },
       data: { passwordHash: await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS), tokenVersion: { increment: 1 } },
     });
-    await setSessionCookie(res, user); // other devices are signed out, this one stays in
-    res.json({ user: toPublicUser(user) });
+    const token = await setSessionCookie(res, user); // other devices are signed out, this one stays in
+    res.json({ user: toPublicUser(user), ...sessionTokenField(req, token) });
   }),
 );
 
@@ -222,7 +222,7 @@ authRouter.post(
       }),
       prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
     ]);
-    await setSessionCookie(res, user);
-    res.json({ user: toPublicUser(user) });
+    const token = await setSessionCookie(res, user);
+    res.json({ user: toPublicUser(user), ...sessionTokenField(req, token) });
   }),
 );
