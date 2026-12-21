@@ -1,0 +1,45 @@
+# Catch Your Table mobile app
+
+The Android and iPhone app for Catch Your Table, built with Expo and Expo Router. It uses the same API as the website (`https://catch-your-table.vercel.app/api`), so accounts, venues, bookings, games and coaches are shared.
+
+## What it does
+
+- **Venues:** search by name or area, filter by city and sport, see photos, details and directions.
+- **Booking:** pick a date and one or more free slots, hold them for 10 minutes, pay and get a QR booking code.
+- **My bookings:** upcoming and past bookings, booking code and QR, directions, call the venue, cancel with the refund shown first.
+- **Games:** browse open games, join or leave.
+- **Coaches:** browse coaches, send a coaching request, see replies.
+- **Account:** sign in, create an account, reset a password, edit name and mobile number, sign out.
+
+Venue owners and admins manage everything on the website.
+
+## Run it on your phone
+
+1. Install **Expo Go** from the Play Store or App Store.
+2. On your computer, in this folder:
+   ```bash
+   npm install
+   npx expo start
+   ```
+3. Scan the QR code with Expo Go (Android) or the Camera app (iPhone).
+
+To point the app at a different server, set `EXPO_PUBLIC_API_URL`, for example `EXPO_PUBLIC_API_URL=http://192.168.1.10:5173 npx expo start` while running the website locally.
+
+## Build an installable app
+
+Builds run on Expo's servers, so you don't need Android Studio or Xcode.
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --profile preview --platform android   # an APK you can install directly
+npx eas-cli@latest build --profile production --platform all    # for the Play Store and App Store
+```
+
+Publishing needs a Google Play developer account (one-time fee) and an Apple Developer account (yearly fee).
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+```
