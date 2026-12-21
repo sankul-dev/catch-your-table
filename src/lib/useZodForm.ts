@@ -18,6 +18,7 @@ export function useZodForm<T>(schema: ZodType<T>) {
         if (!errs[k]) errs[k] = issue.message;
       }
       setFieldErrors(errs);
+      focusFirstInvalid();
       return;
     }
     setFieldErrors({});
@@ -25,7 +26,10 @@ export function useZodForm<T>(schema: ZodType<T>) {
     try {
       await action(parsed.data);
     } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.fields).length) setFieldErrors(err.fields);
+      if (err instanceof ApiError && Object.keys(err.fields).length) {
+        setFieldErrors(err.fields);
+        focusFirstInvalid();
+      }
       setFormError(errorMessage(err));
     } finally {
       setSubmitting(false);
@@ -37,4 +41,14 @@ export function useZodForm<T>(schema: ZodType<T>) {
 
 export function formValues(form: HTMLFormElement): Record<string, string> {
   return Object.fromEntries(Array.from(new FormData(form).entries()).map(([k, v]) => [k, String(v)]));
+}
+
+/** After React renders the errors, move focus to the first invalid field so it's on screen. */
+function focusFirstInvalid() {
+  setTimeout(() => {
+    const el = document.querySelector<HTMLElement>("[aria-invalid=true]");
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.focus({ preventScroll: true });
+  }, 0);
 }

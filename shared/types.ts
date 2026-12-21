@@ -99,3 +99,63 @@ export interface CourtAvailability {
   slotMinutes: number;
   slots: SlotView[];
 }
+
+export type SkillLevel = "ANY" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+export type GameStatus = "OPEN" | "FULL" | "CANCELLED" | "COMPLETED";
+
+export interface GameCard {
+  id: string;
+  title: string;
+  sport: SportRef;
+  city: string;
+  place: string;
+  venue: { slug: string; name: string } | null;
+  startsAt: string;
+  endsAt: string;
+  maxPlayers: number;
+  playerCount: number;
+  skillLevel: SkillLevel;
+  feePaise: number;
+  status: GameStatus;
+  hostName: string;
+}
+
+export interface GameDetail extends GameCard {
+  description: string;
+  latitude: number | null;
+  longitude: number | null;
+  players: { name: string; isHost: boolean }[];
+  isHost: boolean;
+  joined: boolean;
+  /** Shared only with players who have joined. */
+  hostPhone: string | null;
+}
+
+export interface CoachCard {
+  slug: string;
+  name: string;
+  headline: string;
+  sports: SportRef[];
+  city: string;
+  hourlyRatePaise: number;
+  experienceYears: number;
+  photoUrl: string | null;
+}
+
+export interface CoachDetail extends CoachCard {
+  bio: string;
+  certifications: string[];
+  isSelf: boolean;
+}
+
+export type CoachRequestStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED";
+
+export interface CoachRequestView {
+  id: string;
+  status: CoachRequestStatus;
+  message: string;
+  preferredAt: string | null;
+  createdAt: string;
+  coach: { slug: string; name: string; email: string | null; phone: string | null };
+  player: { name: string; email: string | null; phone: string | null };
+}

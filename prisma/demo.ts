@@ -241,7 +241,7 @@ export async function seedDemo() {
     update: {},
     create: { email: "owner@demo.catchyourtable.in", name: "Demo Venue Owner", role: "OWNER", passwordHash: hash, emailVerified: true },
   });
-  await prisma.user.upsert({
+  const player = await prisma.user.upsert({
     where: { email: "player@demo.catchyourtable.in" },
     update: {},
     create: { email: "player@demo.catchyourtable.in", name: "Demo Player", role: "PLAYER", passwordHash: hash, emailVerified: true, phone: "+919876543210" },
@@ -295,5 +295,47 @@ export async function seedDemo() {
       },
     });
   }
+  await seedDemoGames(player.id, sports);
   console.info(`Demo data ready: ${DEMO_VENUES.length} venues. Demo accounts use the password from DEMO_PASSWORD.`);
+}
+
+const IST_OFFSET_MS = 330 * 60000;
+
+/** A few upcoming pickup games hosted by the demo player, so the games page isn't empty in a demo. */
+async function seedDemoGames(hostId: string, sports: Map<string, string>) {
+  const upcoming = await prisma.event.count({ where: { hostId, startsAt: { gt: new Date() }, status: { in: ["OPEN", "FULL"] } } });
+  if (upcoming > 0) return;
+  const games = [
+    { venue: "smash-point-badminton-arena-baner", sport: "badminton", title: "Evening doubles, intermediate", days: 2, hour: 19, minutes: 90, max: 4, skill: "INTERMEDIATE" as const, fee: 200 },
+    { venue: "kickoff-turf-kothrud", sport: "football", title: "Sunday morning 5-a-side", days: 4, hour: 7, minutes: 60, max: 10, skill: "ANY" as const, fee: 150 },
+    { venue: "deccan-racquet-club-koregaon-park", sport: "tennis", title: "Beginner-friendly tennis rally", days: 6, hour: 18, minutes: 60, max: 4, skill: "BEGINNER" as const, fee: 0 },
+  ];
+  for (const g of games) {
+    const venue = await prisma.venue.findUnique({ where: { slug: g.venue } });
+    const sportId = sports.get(g.sport);
+    if (!venue || !sportId) continue;
+    // Midnight today in India, then the chosen day and hour.
+    const now = new Date();
+    const istMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - IST_OFFSET_MS + (now.getUTCHours() * 60 + now.getUTCMinutes() >= 1440 - 330 ? 86400000 : 0);
+    const startsAt = new Date(istMidnight + g.days * 86400000 + g.hour * 3600000);
+    await prisma.event.create({
+      data: {
+        hostId,
+        sportId,
+        venueId: venue.id,
+        title: g.title,
+        description: "Demo game. Join to see how games work.",
+        addressText: `${venue.name}, ${venue.addressLine}`,
+        city: venue.city,
+        latitude: venue.latitude,
+        longitude: venue.longitude,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + g.minutes * 60000),
+        maxPlayers: g.max,
+        skillLevel: g.skill,
+        feePaise: g.fee * 100,
+        participants: { create: [{ userId: hostId }] },
+      },
+    });
+  }
 }

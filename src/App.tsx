@@ -27,6 +27,12 @@ const BookingDetailPage = lazy(() => import("@/pages/bookings/BookingDetailPage"
 const OwnerDashboard = lazy(() => import("@/pages/owner/OwnerDashboard"));
 const NewVenuePage = lazy(() => import("@/pages/owner/NewVenuePage"));
 const VenueEditorPage = lazy(() => import("@/pages/owner/VenueEditorPage"));
+const GamesPage = lazy(() => import("@/pages/games/GamesPage"));
+const NewGamePage = lazy(() => import("@/pages/games/NewGamePage"));
+const GameDetailPage = lazy(() => import("@/pages/games/GameDetailPage"));
+const CoachesPage = lazy(() => import("@/pages/coaches/CoachesPage"));
+const CoachDetailPage = lazy(() => import("@/pages/coaches/CoachDetailPage"));
+const CoachJoinPage = lazy(() => import("@/pages/coaches/CoachJoinPage"));
 
 const s = (el: React.ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
 const auth = (el: React.ReactNode, roles?: ("PLAYER" | "OWNER" | "ADMIN")[]) => s(<RequireAuth roles={roles}>{el}</RequireAuth>);
@@ -51,6 +57,12 @@ const router = createBrowserRouter([
       { path: "owner", element: auth(<OwnerDashboard />, ["OWNER", "ADMIN"]) },
       { path: "owner/venues/new", element: auth(<NewVenuePage />, ["OWNER", "ADMIN"]) },
       { path: "owner/venues/:id", element: auth(<VenueEditorPage />, ["OWNER", "ADMIN"]) },
+      { path: "games", element: s(<GamesPage />) },
+      { path: "games/new", element: auth(<NewGamePage />) },
+      { path: "games/:id", element: s(<GameDetailPage />) },
+      { path: "coaches", element: s(<CoachesPage />) },
+      { path: "coaches/join", element: auth(<CoachJoinPage />) },
+      { path: "coaches/:slug", element: s(<CoachDetailPage />) },
       { path: "about", element: s(<AboutPage />) },
       { path: "contact", element: s(<ContactPage />) },
       { path: "faq", element: s(<FaqPage />) },
