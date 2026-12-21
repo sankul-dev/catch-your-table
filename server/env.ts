@@ -21,7 +21,7 @@ let cached: Env | undefined;
 
 export function env(): Env {
   if (!cached) {
-    const parsed = envSchema.safeParse(process.env);
+    const parsed = envSchema.safeParse({ ...process.env, APP_URL: process.env.APP_URL || vercelUrl() });
     if (!parsed.success) {
       const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
       throw new Error(`Invalid environment configuration: ${issues}`);
@@ -29,6 +29,12 @@ export function env(): Env {
     cached = parsed.data;
   }
   return cached;
+}
+
+/** On Vercel, fall back to the project's production domain when APP_URL isn't set. */
+function vercelUrl(): string | undefined {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return host ? `https://${host}` : undefined;
 }
 
 /** Re-reads process.env on next access (used by tests). */
