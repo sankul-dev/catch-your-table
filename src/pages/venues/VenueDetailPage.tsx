@@ -11,6 +11,7 @@ import { addDaysStr, useVenue } from "@/lib/venues";
 import { useQueryClient } from "@tanstack/react-query";
 import type { VenueDetail } from "../../../shared/types";
 import { type SelectedSlot, SlotPicker } from "./SlotPicker";
+import { VenueReviews } from "./VenueReviews";
 
 const SinglePointMap = lazy(() => import("@/components/Map").then((m) => ({ default: m.SinglePointMap })));
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -249,6 +250,8 @@ export default function VenueDetailPage() {
               )}
             </div>
           </section>
+
+          {!unapproved && <VenueReviews venueId={venue.id} />}
 
           {venue.latitude !== null && venue.longitude !== null && (
             <section aria-labelledby="loc-h">

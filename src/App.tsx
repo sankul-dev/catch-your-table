@@ -19,6 +19,11 @@ const TermsPage = lazy(() => import("@/pages/info/legal").then((m) => ({ default
 const PrivacyPage = lazy(() => import("@/pages/info/legal").then((m) => ({ default: m.PrivacyPage })));
 const RefundPolicyPage = lazy(() => import("@/pages/info/legal").then((m) => ({ default: m.RefundPolicyPage })));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
+const VenueSearchPage = lazy(() => import("@/pages/venues/VenueSearchPage"));
+const VenueDetailPage = lazy(() => import("@/pages/venues/VenueDetailPage"));
+const CheckoutPage = lazy(() => import("@/pages/bookings/CheckoutPage"));
+const MyBookingsPage = lazy(() => import("@/pages/bookings/MyBookingsPage"));
+const BookingDetailPage = lazy(() => import("@/pages/bookings/BookingDetailPage"));
 
 const s = (el: React.ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
 const auth = (el: React.ReactNode, roles?: ("PLAYER" | "OWNER" | "ADMIN")[]) => s(<RequireAuth roles={roles}>{el}</RequireAuth>);
@@ -35,6 +40,11 @@ const router = createBrowserRouter([
       { path: "forgot-password", element: s(<ForgotPasswordPage />) },
       { path: "reset-password", element: s(<ResetPasswordPage />) },
       { path: "account", element: auth(<AccountPage />) },
+      { path: "venues", element: s(<VenueSearchPage />) },
+      { path: "venues/:slug", element: s(<VenueDetailPage />) },
+      { path: "checkout/:id", element: auth(<CheckoutPage />) },
+      { path: "bookings", element: auth(<MyBookingsPage />) },
+      { path: "bookings/:id", element: auth(<BookingDetailPage />) },
       { path: "about", element: s(<AboutPage />) },
       { path: "contact", element: s(<ContactPage />) },
       { path: "faq", element: s(<FaqPage />) },
