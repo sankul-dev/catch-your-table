@@ -298,6 +298,7 @@ export async function seedDemo() {
     });
   }
   await seedDemoGames(player.id, sports);
+  await seedDemoCoaches();
   console.info(`Demo data ready: ${DEMO_VENUES.length} venues. Demo accounts use the password from DEMO_PASSWORD.`);
 }
 
@@ -337,6 +338,76 @@ async function seedDemoGames(hostId: string, sports: Map<string, string>) {
         skillLevel: g.skill,
         feePaise: g.fee * 100,
         participants: { create: [{ userId: hostId }] },
+      },
+    });
+  }
+}
+
+/** Sample coach profiles so the coaches page isn't empty in a demo. Their accounts have no password, so nobody can sign in as them. */
+const DEMO_COACHES = [
+  {
+    slug: "aarav-kulkarni-badminton",
+    name: "Aarav Kulkarni",
+    headline: "Badminton coach for beginners and club players",
+    bio: "Former state-level doubles player. I focus on footwork, grip and simple drills you can practise on your own. Group and one-on-one sessions in Baner and Aundh.",
+    sports: ["badminton"],
+    rate: 800,
+    years: 9,
+    certifications: ["Level 1 badminton coaching certificate"],
+  },
+  {
+    slug: "meera-iyer-tennis",
+    name: "Meera Iyer",
+    headline: "Tennis coaching for kids and adults",
+    bio: "I help new players build a reliable forehand, backhand and serve, and help returning players get match-ready. Weekend batches at Koregaon Park.",
+    sports: ["tennis", "pickleball"],
+    rate: 1200,
+    years: 12,
+    certifications: ["Certified tennis coach"],
+  },
+  {
+    slug: "rohan-deshmukh-football",
+    name: "Rohan Deshmukh",
+    headline: "Football fitness and skills sessions",
+    bio: "Small-group sessions on first touch, passing and match fitness. Good for school teams and weekend 5-a-side players. Turf sessions in Kothrud.",
+    sports: ["football"],
+    rate: 600,
+    years: 6,
+    certifications: ["Grassroots football coaching certificate"],
+  },
+  {
+    slug: "sana-shaikh-swimming",
+    name: "Sana Shaikh",
+    headline: "Learn to swim, at any age",
+    bio: "Patient, step-by-step lessons for complete beginners, plus stroke correction for regular swimmers. Morning and evening slots at Viman Nagar.",
+    sports: ["swimming"],
+    rate: 900,
+    years: 8,
+    certifications: ["Certified swimming instructor", "First aid and CPR"],
+  },
+];
+
+async function seedDemoCoaches() {
+  for (const c of DEMO_COACHES) {
+    if (await prisma.trainer.findUnique({ where: { slug: c.slug } })) continue;
+    const email = `${c.slug.split("-").slice(0, 2).join(".")}@demo.catchyourtable.in`;
+    const user = await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: { email, name: c.name, role: "PLAYER", emailVerified: true },
+    });
+    await prisma.trainer.create({
+      data: {
+        userId: user.id,
+        slug: c.slug,
+        headline: c.headline,
+        bio: c.bio,
+        sports: c.sports,
+        city: "Pune",
+        hourlyRatePaise: c.rate * 100,
+        experienceYears: c.years,
+        certifications: c.certifications,
+        approved: true,
       },
     });
   }
