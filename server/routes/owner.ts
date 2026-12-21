@@ -9,6 +9,10 @@ import { handler } from "../lib/async.js";
 import { requireRole } from "../lib/auth.js";
 import { HttpError, badRequest, forbidden, notFound } from "../lib/errors.js";
 import { slugify, toVenueCard, venueCardInclude } from "../services/venues.js";
+import type { Prisma } from "../generated/prisma/client.js";
+import { venueAvailability } from "../services/availability.js";
+import { createOwnerBooking, expireStaleHolds } from "../services/bookings.js";
+import { isValidDateString, localToUtc, utcToLocal } from "../services/time.js";
 
 export const ownerRouter = Router();
 ownerRouter.use(requireRole("OWNER", "ADMIN"));
@@ -272,3 +276,159 @@ function looksLikeImage(buf: Buffer, ext: string): boolean {
   return false;
 }
 
+
+// ---------- Calendar, walk-ins, bookings and earnings ----------
+
+ownerRouter.get(
+  "/venues/:id/calendar",
+  handler(async (req, res) => {
+    const v = await ownedVenue(String(req.params.id), req.user!);
+    const { date } = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.query);
+    if (!isValidDateString(date)) throw badRequest("Choose a valid date");
+    await expireStaleHolds();
+    const courts = await venueAvailability(v, date);
+    const dayStart = localToUtc(date, 0, v.timezone);
+    const dayEnd = localToUtc(date, 1440, v.timezone);
+    const slots = await prisma.bookingSlot.findMany({
+      where: { court: { venueId: v.id }, active: true, startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } },
+      include: { booking: { select: { id: true, code: true, source: true, status: true, note: true, user: { select: { name: true, phone: true } } } } },
+    });
+    res.json({
+      date,
+      courts: courts.map((c) => ({
+        ...c,
+        slots: c.slots.map((s) => {
+          const b = slots.find((x) => x.courtId === c.courtId && x.startsAt.toISOString() < s.end && x.endsAt.toISOString() > s.start);
+          return {
+            ...s,
+            booking: b
+              ? { id: b.booking.id, code: b.booking.code, source: b.booking.source, status: b.booking.status, note: b.booking.note, playerName: b.booking.source === "ONLINE" ? b.booking.user.name : null, playerPhone: b.booking.source === "ONLINE" ? b.booking.user.phone : null }
+              : null,
+          };
+        }),
+      })),
+    });
+  }),
+);
+
+const ownerBookingSchema = z.object({
+  kind: z.enum(["WALK_IN", "BLOCK"]),
+  note: z.string().trim().max(200).optional(),
+  slots: z.array(z.object({ courtId: z.string().min(1).max(40), start: z.string().datetime() })).min(1).max(24),
+});
+
+ownerRouter.post(
+  "/venues/:id/bookings",
+  handler(async (req, res) => {
+    const v = await ownedVenue(String(req.params.id), req.user!);
+    const input = ownerBookingSchema.parse(req.body);
+    const b = await createOwnerBooking(req.user!.id, v.id, input.slots, input.kind, input.note?.trim() || null);
+    res.status(201).json({ booking: { id: b.id, code: b.code } });
+  }),
+);
+
+ownerRouter.get(
+  "/bookings",
+  handler(async (req, res) => {
+    const q = z
+      .object({
+        venueId: z.string().max(40).optional(),
+        scope: z.enum(["upcoming", "past", "cancelled"]).default("upcoming"),
+        page: z.coerce.number().int().min(1).max(500).default(1),
+      })
+      .parse(req.query);
+    const venueFilter: Prisma.VenueWhereInput = req.user!.role === "ADMIN" ? {} : { ownerId: req.user!.id };
+    const now = new Date();
+    const where: Prisma.BookingWhereInput = { venue: venueFilter, source: { not: "BLOCK" } };
+    if (q.venueId) where.venueId = q.venueId;
+    if (q.scope === "upcoming") Object.assign(where, { status: "CONFIRMED", slots: { some: { endsAt: { gt: now } } } });
+    else if (q.scope === "past") Object.assign(where, { status: "CONFIRMED", slots: { every: { endsAt: { lte: now } } } });
+    else Object.assign(where, { status: "CANCELLED" });
+    const [rows, total] = await Promise.all([
+      prisma.booking.findMany({
+        where,
+        include: {
+          venue: { select: { name: true, timezone: true } },
+          user: { select: { name: true, phone: true, email: true } },
+          slots: { include: { court: { select: { name: true } } }, orderBy: { startsAt: "asc" } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (q.page - 1) * 20,
+        take: 20,
+      }),
+      prisma.booking.count({ where }),
+    ]);
+    res.json({
+      bookings: rows.map((b) => ({
+        id: b.id,
+        code: b.code,
+        status: b.status,
+        source: b.source,
+        totalPaise: b.totalPaise,
+        platformFeePaise: b.platformFeePaise,
+        note: b.note,
+        createdAt: b.createdAt.toISOString(),
+        venueName: b.venue.name,
+        player: b.source === "ONLINE" ? { name: b.user.name, phone: b.user.phone, email: b.user.email } : null,
+        slots: b.slots.map((s) => ({ courtName: s.court.name, start: s.startsAt.toISOString(), end: s.endsAt.toISOString() })),
+      })),
+      total,
+      page: q.page,
+      pages: Math.max(1, Math.ceil(total / 20)),
+    });
+  }),
+);
+
+ownerRouter.get(
+  "/stats",
+  handler(async (req, res) => {
+    const q = z.object({ venueId: z.string().max(40).optional(), days: z.coerce.number().int().min(1).max(365).default(30) }).parse(req.query);
+    const venueWhere: Prisma.VenueWhereInput = req.user!.role === "ADMIN" && !q.venueId ? {} : { ownerId: req.user!.role === "ADMIN" ? undefined : req.user!.id };
+    if (q.venueId) await ownedVenue(q.venueId, req.user!);
+    const since = new Date(Date.now() - q.days * 86400000);
+    const bookings = await prisma.booking.findMany({
+      where: { venue: venueWhere, ...(q.venueId ? { venueId: q.venueId } : {}), createdAt: { gte: since }, status: { in: ["CONFIRMED", "COMPLETED", "CANCELLED"] }, source: { not: "BLOCK" } },
+      include: { payments: { include: { refunds: true } }, slots: { select: { startsAt: true } } },
+    });
+    let gross = 0;
+    let refunds = 0;
+    let commission = 0;
+    let walkIn = 0;
+    let confirmed = 0;
+    let cancelled = 0;
+    const byDay = new Map<string, number>();
+    for (const b of bookings) {
+      if (b.source === "WALK_IN") {
+        if (b.status !== "CANCELLED") walkIn += b.totalPaise;
+        continue;
+      }
+      const paid = b.payments.filter((p) => ["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(p.status)).reduce((s, p) => s + p.amountPaise, 0);
+      const refunded = b.payments.flatMap((p) => p.refunds).filter((r) => r.status !== "FAILED").reduce((s, r) => s + r.amountPaise, 0);
+      if (paid === 0) continue;
+      gross += paid;
+      refunds += refunded;
+      if (b.status === "CANCELLED") cancelled++;
+      else {
+        confirmed++;
+        commission += b.platformFeePaise;
+      }
+      const day = utcToLocal(b.createdAt, "Asia/Kolkata").date;
+      byDay.set(day, (byDay.get(day) ?? 0) + paid - refunded);
+    }
+    const series = Array.from({ length: Math.min(q.days, 90) }, (_, i) => {
+      const d = utcToLocal(new Date(Date.now() - (Math.min(q.days, 90) - 1 - i) * 86400000), "Asia/Kolkata").date;
+      return { date: d, netPaise: byDay.get(d) ?? 0 };
+    });
+    res.json({
+      days: q.days,
+      onlineBookings: confirmed,
+      cancelledBookings: cancelled,
+      grossPaise: gross,
+      refundsPaise: refunds,
+      commissionPaise: commission,
+      payoutPaise: gross - refunds - commission,
+      walkInPaise: walkIn,
+      series,
+    });
+  }),
+);

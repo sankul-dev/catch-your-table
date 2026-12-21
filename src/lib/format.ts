@@ -19,7 +19,7 @@ export function formatTime(d: string | Date) {
 export function minutesToLabel(min: number) {
   const h = Math.floor(min / 60) % 24;
   const m = min % 60;
-  const suffix = h < 12 ? "AM" : "PM";
+  const suffix = h < 12 ? "am" : "pm";
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${m.toString().padStart(2, "0")} ${suffix}`;
 }

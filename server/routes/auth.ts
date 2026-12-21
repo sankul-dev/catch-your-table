@@ -147,6 +147,21 @@ authRouter.patch(
   }),
 );
 
+/** A player who also runs a venue can switch their account to a venue owner account. */
+authRouter.post(
+  "/become-owner",
+  requireAuth,
+  handler(async (req, res) => {
+    const current = req.user!;
+    if (current.role !== "PLAYER") {
+      res.json({ user: toPublicUser(current) });
+      return;
+    }
+    const user = await prisma.user.update({ where: { id: current.id }, data: { role: "OWNER" } });
+    res.json({ user: toPublicUser(user) });
+  }),
+);
+
 authRouter.post(
   "/change-password",
   requireAuth,
