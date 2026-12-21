@@ -33,6 +33,7 @@ const GameDetailPage = lazy(() => import("@/pages/games/GameDetailPage"));
 const CoachesPage = lazy(() => import("@/pages/coaches/CoachesPage"));
 const CoachDetailPage = lazy(() => import("@/pages/coaches/CoachDetailPage"));
 const CoachJoinPage = lazy(() => import("@/pages/coaches/CoachJoinPage"));
+const AdminPage = lazy(() => import("@/pages/admin/AdminPage"));
 
 const s = (el: React.ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
 const auth = (el: React.ReactNode, roles?: ("PLAYER" | "OWNER" | "ADMIN")[]) => s(<RequireAuth roles={roles}>{el}</RequireAuth>);
@@ -63,6 +64,7 @@ const router = createBrowserRouter([
       { path: "coaches", element: s(<CoachesPage />) },
       { path: "coaches/join", element: auth(<CoachJoinPage />) },
       { path: "coaches/:slug", element: s(<CoachDetailPage />) },
+      { path: "admin", element: auth(<AdminPage />, ["ADMIN"]) },
       { path: "about", element: s(<AboutPage />) },
       { path: "contact", element: s(<ContactPage />) },
       { path: "faq", element: s(<FaqPage />) },
