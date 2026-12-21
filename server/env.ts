@@ -12,6 +12,7 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  PAYMENTS_SIMULATED: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -28,6 +29,11 @@ export function env(): Env {
     cached = parsed.data;
   }
   return cached;
+}
+
+/** Re-reads process.env on next access (used by tests). */
+export function resetEnvCache() {
+  cached = undefined;
 }
 
 export const isProd = () => env().NODE_ENV === "production";

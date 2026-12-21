@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../db.js";
 import { env } from "../env.js";
 import { handler } from "../lib/async.js";
+import { paymentsSimulated } from "../lib/razorpay.js";
 
 export const metaRouter = Router();
 
@@ -20,6 +21,7 @@ metaRouter.get("/config", (_req, res) => {
     googleClientId: e.GOOGLE_CLIENT_ID ?? null,
     razorpayKeyId: e.RAZORPAY_KEY_ID ?? null,
     uploadsEnabled: Boolean(e.BLOB_READ_WRITE_TOKEN),
+    paymentsSimulated: paymentsSimulated(),
   });
 });
 
