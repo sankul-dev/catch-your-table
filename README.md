@@ -34,6 +34,16 @@ npm run dev                 # web on http://localhost:5173, API on :3001
 2. Add **Neon Postgres** from the Storage tab (sets `DATABASE_URL`).
 3. Add `JWT_SECRET` and `APP_URL` (your site URL) under Environment Variables, plus any optional keys from `.env.example`.
 4. Deploy. The build runs migrations and seeds reference data automatically.
+5. Sign up on the live site, then make yourself an admin by running `npm run make-admin -- you@example.com` locally with `DATABASE_URL` pointing at the production database.
+
+Without Razorpay keys, set `PAYMENTS_SIMULATED=1` to let bookings complete in test mode. For a demo with sample venues and games, set `SEED_DEMO=1` and `DEMO_PASSWORD`.
+
+## Features
+
+- **Players:** search venues by city, sport, price and amenities, with a map; live slot availability; book and pay online; cancel with automatic refunds under each venue's policy; reviews after playing; pickup games; coaching requests
+- **Venue owners:** venue editor with map location, opening hours, courts, peak and weekend prices, photos; review before going live; calendar with walk-ins and blocked slots; bookings and earnings
+- **Coaches:** profile reviewed before going live; accept or decline requests
+- **Admins:** venue and coach review, users, bookings and refunds, commission rate, contact messages
 
 ## Project layout
 
