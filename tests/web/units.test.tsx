@@ -23,11 +23,11 @@ describe("formatting", () => {
     expect(formatPaise(99950)).toBe("₹999.50");
   });
   it("labels minutes after midnight", () => {
-    expect(minutesToLabel(0)).toBe("12:00 AM");
-    expect(minutesToLabel(390)).toBe("6:30 AM");
-    expect(minutesToLabel(720)).toBe("12:00 PM");
-    expect(minutesToLabel(1410)).toBe("11:30 PM");
-    expect(minutesToLabel(1440)).toBe("12:00 AM");
+    expect(minutesToLabel(0)).toBe("12:00 am");
+    expect(minutesToLabel(390)).toBe("6:30 am");
+    expect(minutesToLabel(720)).toBe("12:00 pm");
+    expect(minutesToLabel(1410)).toBe("11:30 pm");
+    expect(minutesToLabel(1440)).toBe("12:00 am");
   });
 });
 
