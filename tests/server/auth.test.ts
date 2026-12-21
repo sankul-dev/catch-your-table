@@ -77,6 +77,39 @@ describe("login and logout", () => {
   });
 });
 
+describe("mobile app sessions", () => {
+  it("returns a session token only to the mobile app, and accepts it as a Bearer token", async () => {
+    await signUp(agent(), { email: "phone@example.com", password: "password123" });
+    const web = await request(app).post("/api/auth/login").send({ email: "phone@example.com", password: "password123" }).expect(200);
+    expect(web.body.token).toBeUndefined();
+    const mobile = await request(app)
+      .post("/api/auth/login")
+      .set("X-CYT-Client", "mobile")
+      .send({ email: "phone@example.com", password: "password123" })
+      .expect(200);
+    expect(typeof mobile.body.token).toBe("string");
+    const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${mobile.body.token}`).expect(200);
+    expect(me.body.user.email).toBe("phone@example.com");
+    const bad = await request(app).get("/api/auth/me").set("Authorization", "Bearer not-a-token").expect(200);
+    expect(bad.body.user).toBeNull();
+  });
+
+  it("stops accepting an old Bearer token after the password changes", async () => {
+    await signUp(agent(), { email: "rotate@example.com", password: "password123" });
+    const login = await request(app).post("/api/auth/login").set("X-CYT-Client", "mobile").send({ email: "rotate@example.com", password: "password123" });
+    const old = login.body.token as string;
+    const changed = await request(app)
+      .post("/api/auth/change-password")
+      .set("X-CYT-Client", "mobile")
+      .set("Authorization", `Bearer ${old}`)
+      .send({ currentPassword: "password123", newPassword: "newpassword456" })
+      .expect(200);
+    expect(typeof changed.body.token).toBe("string");
+    expect((await request(app).get("/api/auth/me").set("Authorization", `Bearer ${old}`)).body.user).toBeNull();
+    expect((await request(app).get("/api/auth/me").set("Authorization", `Bearer ${changed.body.token}`)).body.user.email).toBe("rotate@example.com");
+  });
+});
+
 describe("profile and password", () => {
   it("requires sign-in to update the profile", async () => {
     await request(app).patch("/api/auth/me").send({ name: "X Y" }).expect(401);
