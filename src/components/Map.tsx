@@ -12,7 +12,7 @@ const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 function pin(active = false) {
   return L.divIcon({
     className: "",
-    html: `<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${active ? "#c6f432" : "#0b5d55"};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>`,
+    html: `<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${active ? "#ca763a" : "#134b42"};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>`,
     iconSize: [30, 30],
     iconAnchor: [15, 30],
     popupAnchor: [0, -28],
