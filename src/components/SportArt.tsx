@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 
 const palettes: Record<string, { bg: string; surface: string; line: string; accent: string }> = {
-  badminton: { bg: "#0b4a43", surface: "#0f766e", line: "#e8fbf3", accent: "#c6f432" },
+  badminton: { bg: "#134b42", surface: "#22705f", line: "#f2ebdf", accent: "#eaa86f" },
   football: { bg: "#14532d", surface: "#16a34a", line: "#f0fdf4", accent: "#facc15" },
   cricket: { bg: "#3f6212", surface: "#65a30d", line: "#fefce8", accent: "#d6b98c" },
   tennis: { bg: "#1e3a8a", surface: "#2563eb", line: "#eff6ff", accent: "#d9f99d" },

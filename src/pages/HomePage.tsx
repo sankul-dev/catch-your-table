@@ -80,7 +80,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden bg-brand-950 text-white">
         <div className="absolute inset-0 opacity-20" aria-hidden="true">
           <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-brand-400 blur-3xl" />
-          <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-lime-accent blur-3xl" />
+          <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-amber-accent blur-3xl" />
         </div>
         <div className="container-page relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
           <div>
@@ -88,7 +88,7 @@ export default function HomePage() {
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Courts, turfs and nets near you
             </p>
             <h1 className="mt-5 text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-              Your next game is <span className="text-lime-accent">one tap</span> away.
+              Your next game is <span className="text-amber-soft">one tap</span> away.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-brand-100/90">
               Book badminton courts, football turfs, cricket nets and more with live availability, instant confirmation and secure payment.
@@ -178,7 +178,7 @@ export default function HomePage() {
               List your courts for free, take online payments, manage walk-ins and see your earnings in one dashboard. You only pay a small commission on bookings we bring you.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/register?role=owner" className="btn bg-lime-accent text-brand-950 hover:bg-lime-300">
+              <Link to="/register?role=owner" className="btn bg-amber-accent text-brand-950 hover:bg-amber-soft">
                 List your venue free
               </Link>
               <Link to="/list-your-venue" className="btn border border-white/30 text-white hover:bg-white/10">
