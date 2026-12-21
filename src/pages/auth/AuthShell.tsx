@@ -6,7 +6,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-gradient-to-b from-brand-50 to-slate-50 px-4 py-12">
       <div className="w-full max-w-md">
         <div className="card p-7 sm:p-9">
-          <LogoMark className="mb-5 h-11 w-11" />
+          <LogoMark className="mb-5 h-16 w-16" />
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{title}</h1>
           {subtitle && <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>}
           <div className="mt-7">{children}</div>
