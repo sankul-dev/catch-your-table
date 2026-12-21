@@ -235,23 +235,25 @@ export async function seedDemo() {
     console.warn("SEED_DEMO in production needs DEMO_PASSWORD; skipping demo accounts and venues.");
     return;
   }
-  const hash = await bcrypt.hash(demoPassword, 12);
+  // Demo passwords are re-synced on every deploy, so changing DEMO_PASSWORD in the host's settings takes effect on the next build.
+  const hash = await bcrypt.hash(demoPassword.trim(), 12);
   const owner = await prisma.user.upsert({
     where: { email: "owner@demo.catchyourtable.in" },
-    update: {},
+    update: { passwordHash: hash },
     create: { email: "owner@demo.catchyourtable.in", name: "Demo Venue Owner", role: "OWNER", passwordHash: hash, emailVerified: true },
   });
   const player = await prisma.user.upsert({
     where: { email: "player@demo.catchyourtable.in" },
-    update: {},
+    update: { passwordHash: hash },
     create: { email: "player@demo.catchyourtable.in", name: "Demo Player", role: "PLAYER", passwordHash: hash, emailVerified: true, phone: "+919876543210" },
   });
   const adminPassword = process.env.DEMO_ADMIN_PASSWORD ?? (isProd ? undefined : demoPassword);
   if (adminPassword) {
+    const adminHash = await bcrypt.hash(adminPassword.trim(), 12);
     await prisma.user.upsert({
       where: { email: "admin@demo.catchyourtable.in" },
-      update: {},
-      create: { email: "admin@demo.catchyourtable.in", name: "Platform Admin", role: "ADMIN", passwordHash: await bcrypt.hash(adminPassword, 12), emailVerified: true },
+      update: { passwordHash: adminHash },
+      create: { email: "admin@demo.catchyourtable.in", name: "Platform Admin", role: "ADMIN", passwordHash: adminHash, emailVerified: true },
     });
   }
 
