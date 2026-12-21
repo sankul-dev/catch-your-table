@@ -27,7 +27,9 @@ To point the app at a different server, set `EXPO_PUBLIC_API_URL`, for example `
 
 ## Build an installable app
 
-Builds run on Expo's servers, so you don't need Android Studio or Xcode.
+**Android APK (automatic):** every change to `mobile/` on `main` is built by GitHub Actions (`.github/workflows/android-apk.yml`) and published as the [latest app release](../../releases/tag/app-latest). Open that page on an Android phone, download `catch-your-table.apk` and install it. Pull requests get the APK as a build artifact.
+
+**With Expo (EAS):** builds run on Expo's servers and need a free Expo account.
 
 ```bash
 npx eas-cli@latest login
