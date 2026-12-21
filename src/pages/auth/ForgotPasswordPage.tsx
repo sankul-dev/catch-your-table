@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Alert, Field, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useConfig } from "@/lib/config";
 import { useTitle } from "@/lib/useTitle";
 import { formValues, useZodForm } from "@/lib/useZodForm";
 import { forgotPasswordSchema } from "../../../shared/schemas";
@@ -11,6 +12,8 @@ export default function ForgotPasswordPage() {
   useTitle("Forgot password");
   const form = useZodForm(forgotPasswordSchema);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const config = useConfig();
+  const emailOff = config.data?.emailEnabled === false;
 
   return (
     <AuthShell
@@ -22,7 +25,15 @@ export default function ForgotPasswordPage() {
         </Link>
       }
     >
-      {sentTo ? (
+      {emailOff ? (
+        <Alert kind="info">
+          Password reset emails aren't available yet. Please{" "}
+          <Link to="/contact" className="font-semibold underline">
+            contact us
+          </Link>{" "}
+          and we'll help you get back in.
+        </Alert>
+      ) : sentTo ? (
         <Alert kind="success">
           If an account exists for <strong>{sentTo}</strong>, a reset link is on its way. It expires in 1 hour. Check your spam folder if you don't see it.
         </Alert>
