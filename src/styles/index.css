@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #ecfdf7;
+  --color-brand-100: #d1faec;
+  --color-brand-200: #a6f2d9;
+  --color-brand-300: #6de4c2;
+  --color-brand-400: #34cda7;
+  --color-brand-500: #12b28f;
+  --color-brand-600: #079075;
+  --color-brand-700: #0b7360;
+  --color-brand-800: #0b5d55;
+  --color-brand-900: #0b4a43;
+  --color-brand-950: #032b27;
+  --color-lime-accent: #c6f432;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+@utility btn-primary {
+    @apply btn bg-brand-700 text-white shadow-sm hover:bg-brand-800 active:bg-brand-900;
+  }
+
+@utility btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+  }
+
+@utility btn-ghost {
+    @apply btn text-slate-700 hover:bg-slate-100;
+  }
+
+@utility btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+
+@utility input {
+    @apply block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none aria-[invalid=true]:border-red-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
+  }
+
+@utility label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+
+@utility card {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+  }
+
+@utility container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
