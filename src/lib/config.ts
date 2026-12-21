@@ -5,6 +5,8 @@ export interface PublicConfig {
   googleClientId: string | null;
   razorpayKeyId: string | null;
   uploadsEnabled: boolean;
+  emailEnabled: boolean;
+  paymentsSimulated: boolean;
 }
 
 export function useConfig() {
