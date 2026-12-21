@@ -11,6 +11,7 @@ import { ownerRouter } from "./routes/owner.js";
 import { venuesRouter } from "./routes/venues.js";
 import { bookingsRouter } from "./routes/bookings.js";
 import { webhooksRouter } from "./routes/webhooks.js";
+import { reviewsRouter } from "./routes/reviews.js";
 
 export function createApp() {
   const app = express();
@@ -34,6 +35,7 @@ export function createApp() {
   app.use("/api/venues", venuesRouter);
   app.use("/api/owner", ownerRouter);
   app.use("/api/bookings", bookingsRouter);
+  app.use("/api/reviews", reviewsRouter);
 
   app.use("/api", notFoundHandler);
   app.use(errorHandler);

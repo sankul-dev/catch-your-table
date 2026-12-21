@@ -20,7 +20,6 @@ type VenueSeed = {
   closes: number;
   photos: string[];
   courts: CourtSeed[];
-  rating: [number, number];
   freeCancellationHours?: number;
   lateCancelRefundPct?: number;
 };
@@ -45,7 +44,6 @@ export const DEMO_VENUES: VenueSeed[] = [
     closes: H(23),
     photos: ["badminton-1", "badminton-3", "badminton-2"],
     courts: [1, 2, 3, 4, 5, 6].map((n) => ({ name: `Court ${n}`, sport: "badminton", slotMinutes: 60, base: 400, peak: 550, weekend: 600 })),
-    rating: [4.7, 128],
   },
   {
     slug: "kickoff-turf-kothrud",
@@ -67,7 +65,6 @@ export const DEMO_VENUES: VenueSeed[] = [
       { name: "7-a-side Pitch", sport: "football", slotMinutes: 60, base: 1800, peak: 2400, weekend: 2600 },
       { name: "Box Cricket", sport: "cricket", slotMinutes: 60, base: 1000, peak: 1400, weekend: 1500 },
     ],
-    rating: [4.5, 212],
     freeCancellationHours: 12,
   },
   {
@@ -91,7 +88,6 @@ export const DEMO_VENUES: VenueSeed[] = [
       { name: "Matting Net", sport: "cricket", slotMinutes: 60, base: 450, peak: 600 },
       { name: "Bowling Machine Lane", sport: "cricket", slotMinutes: 30, base: 500, peak: 650 },
     ],
-    rating: [4.4, 87],
   },
   {
     slug: "deccan-racquet-club-koregaon-park",
@@ -115,7 +111,6 @@ export const DEMO_VENUES: VenueSeed[] = [
       { name: "Pickleball Court A", sport: "pickleball", slotMinutes: 60, base: 500, peak: 650, weekend: 700 },
       { name: "Pickleball Court B", sport: "pickleball", slotMinutes: 60, base: 500, peak: 650, weekend: 700 },
     ],
-    rating: [4.8, 64],
     freeCancellationHours: 24,
     lateCancelRefundPct: 50,
   },
@@ -139,7 +134,6 @@ export const DEMO_VENUES: VenueSeed[] = [
       { name: "Full Court 2", sport: "basketball", slotMinutes: 60, base: 900, peak: 1200 },
       { name: "Half Court", sport: "basketball", slotMinutes: 60, base: 500, peak: 650 },
     ],
-    rating: [4.3, 41],
   },
   {
     slug: "bluewave-aquatic-centre-viman-nagar",
@@ -157,7 +151,6 @@ export const DEMO_VENUES: VenueSeed[] = [
     closes: H(21),
     photos: ["swimming-1", "swimming-3", "swimming-2"],
     courts: [1, 2, 3, 4].map((n) => ({ name: `Lane ${n}`, sport: "swimming", slotMinutes: 45, base: 250, peak: 300, weekend: 350 })),
-    rating: [4.6, 95],
   },
   {
     slug: "spin-studio-table-tennis-hadapsar",
@@ -175,7 +168,6 @@ export const DEMO_VENUES: VenueSeed[] = [
     closes: H(23),
     photos: ["table-tennis-1", "table-tennis-2"],
     courts: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ name: `Table ${n}`, sport: "table-tennis", slotMinutes: 60, base: 200, peak: 300 })),
-    rating: [4.5, 53],
   },
   {
     slug: "all-sports-hub-hinjewadi",
@@ -199,7 +191,6 @@ export const DEMO_VENUES: VenueSeed[] = [
       { name: "Pickleball", sport: "pickleball", slotMinutes: 60, base: 550, peak: 700 },
       { name: "TT Table", sport: "table-tennis", slotMinutes: 60, base: 250, peak: 350 },
     ],
-    rating: [4.2, 176],
   },
   {
     slug: "seaside-turf-andheri-mumbai",
@@ -217,7 +208,6 @@ export const DEMO_VENUES: VenueSeed[] = [
     closes: H(24),
     photos: ["football-3", "football-1"],
     courts: [{ name: "Rooftop Turf", sport: "football", slotMinutes: 60, base: 1800, peak: 2500, weekend: 2800 }],
-    rating: [4.4, 132],
   },
   {
     slug: "koramangala-shuttle-house-bengaluru",
@@ -235,7 +225,6 @@ export const DEMO_VENUES: VenueSeed[] = [
     closes: H(23),
     photos: ["badminton-3", "badminton-1"],
     courts: [1, 2, 3, 4].map((n) => ({ name: `Court ${n}`, sport: "badminton", slotMinutes: 60, base: 450, peak: 650, weekend: 700 })),
-    rating: [4.6, 88],
   },
 ];
 
@@ -285,8 +274,6 @@ export async function seedDemo() {
         rules: v.rules,
         status: "APPROVED",
         phone: "+919800000000",
-        ratingAvg: v.rating[0],
-        ratingCount: v.rating[1],
         freeCancellationHours: v.freeCancellationHours ?? 24,
         lateCancelRefundPct: v.lateCancelRefundPct ?? 0,
         openingHours: { create: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dayOfWeek: d, opensAt: v.opens, closesAt: v.closes })) },
