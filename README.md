@@ -7,7 +7,7 @@ Sports venue booking and management platform: players find and book courts, turf
 - **Web:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router
 - **API:** Node.js, Express 5, TypeScript, Zod validation (shared with the browser)
 - **Database:** PostgreSQL with Prisma. Double booking is blocked by a database exclusion constraint.
-- **Payments:** Razorpay · **Email:** Resend · **Hosting:** Vercel
+- **Payments:** Razorpay · **Email:** Gmail (SMTP) or Resend · **Hosting:** Vercel
 
 ## Run locally
 
@@ -36,7 +36,9 @@ npm run dev                 # web on http://localhost:5173, API on :3001
 4. Deploy. The build runs migrations and seeds reference data automatically.
 5. Sign up on the live site, then make yourself an admin by running `npm run make-admin -- you@example.com` locally with `DATABASE_URL` pointing at the production database.
 
-Without Razorpay keys, set `PAYMENTS_SIMULATED=1` to let bookings complete in test mode. For a demo with sample venues and games, set `SEED_DEMO=1` and `DEMO_PASSWORD`.
+Without Razorpay keys, set `PAYMENTS_SIMULATED=1` to let bookings complete in test mode. For a demo with sample venues, games and coaches, set `SEED_DEMO=1` and `DEMO_PASSWORD`.
+
+For email, the free option is Gmail: turn on 2-Step Verification, create an app password, and set `SMTP_HOST=smtp.gmail.com`, `SMTP_USER` (your Gmail address) and `SMTP_PASS` (the app password). Once you own a domain, switch to Resend with `RESEND_API_KEY` and `EMAIL_FROM`.
 
 ## Features
 
