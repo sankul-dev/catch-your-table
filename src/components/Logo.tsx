@@ -1,15 +1,7 @@
 import { Link } from "react-router-dom";
 
-export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#134b42" />
-      <rect x="12" y="16" width="40" height="32" rx="5" fill="none" stroke="#e8fbf3" strokeWidth="3" />
-      <line x1="32" y1="16" x2="32" y2="48" stroke="#e8fbf3" strokeWidth="3" />
-      <circle cx="32" cy="32" r="6" fill="none" stroke="#e8fbf3" strokeWidth="3" />
-      <circle cx="45" cy="23" r="5.5" fill="#ca763a" />
-    </svg>
-  );
+export function LogoMark({ className = "h-12 w-12" }: { className?: string }) {
+  return <img src="/logo-96.png" alt="" width={48} height={48} className={`${className} object-contain`} aria-hidden="true" />;
 }
 
 export function Logo({ light = false }: { light?: boolean }) {
