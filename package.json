@@ -18,7 +18,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:demo": "SEED_DEMO=1 tsx prisma/seed.ts",
     "postinstall": "prisma generate",
-    "vercel-build": "prisma generate && prisma migrate deploy && npm run db:seed && npm run typecheck && vite build"
+    "vercel-build": "prisma generate && prisma migrate deploy && npm run db:seed && npm run typecheck && vite build",
+    "make-admin": "tsx prisma/make-admin.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
