@@ -13,6 +13,7 @@ import { bookingsRouter } from "./routes/bookings.js";
 import { webhooksRouter } from "./routes/webhooks.js";
 import { reviewsRouter } from "./routes/reviews.js";
 import { gamesRouter } from "./routes/games.js";
+import { adminRouter } from "./routes/admin.js";
 import { coachesRouter } from "./routes/coaches.js";
 
 export function createApp() {
@@ -40,6 +41,7 @@ export function createApp() {
   app.use("/api/reviews", reviewsRouter);
   app.use("/api/games", gamesRouter);
   app.use("/api/coaches", coachesRouter);
+  app.use("/api/admin", adminRouter);
 
   app.use("/api", notFoundHandler);
   app.use(errorHandler);
