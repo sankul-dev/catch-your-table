@@ -1,0 +1,10 @@
+export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgresql://cyt:cyt@localhost:5432/cyt_test?schema=public";
+
+export function applyTestEnv() {
+  process.env.NODE_ENV = "test";
+  process.env.DATABASE_URL = TEST_DATABASE_URL;
+  process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
+  process.env.APP_URL = "http://localhost:5173";
+  delete process.env.RESEND_API_KEY;
+  delete process.env.GOOGLE_CLIENT_ID;
+}
