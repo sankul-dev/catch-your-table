@@ -32,7 +32,7 @@ npm run dev                 # web on http://localhost:5173, API on :3001
 
 1. Import the repository in Vercel.
 2. Add **Neon Postgres** from the Storage tab (sets `DATABASE_URL`).
-3. Add `JWT_SECRET` and `APP_URL` (your site URL) under Environment Variables, plus any optional keys from `.env.example`.
+3. Add `JWT_SECRET` under Environment Variables, plus any optional keys from `.env.example`. `APP_URL` defaults to the project's production domain on Vercel; set it only when you use a custom domain.
 4. Deploy. The build runs migrations and seeds reference data automatically.
 5. Sign up on the live site, then make yourself an admin by running `npm run make-admin -- you@example.com` locally with `DATABASE_URL` pointing at the production database.
 
