@@ -83,7 +83,7 @@ export default function CheckoutPage() {
         name: "Catch Your Table",
         description: start.description,
         prefill: start.prefill,
-        theme: { color: "#0b7360" },
+        theme: { color: "#1b6052" },
         modal: { ondismiss: () => setPaying(false) },
         handler: async (r: RazorpayResponse) => {
           try {
