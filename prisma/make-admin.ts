@@ -1,5 +1,9 @@
 // Promote an existing account to admin: npm run make-admin -- you@example.com
-import { prisma } from "../server/db.js";
+import "dotenv/config";
+
+// This script only needs the database; the session secret isn't used here.
+process.env.JWT_SECRET ??= "make-admin-script-does-not-sign-sessions-000000";
+const { prisma } = await import("../server/db.js");
 
 const email = process.argv[2]?.trim().toLowerCase();
 if (!email) {
