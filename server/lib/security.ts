@@ -22,7 +22,8 @@ export const csrfGuard: RequestHandler = (req, _res, next) => {
   }
   const type = req.get("content-type") ?? "";
   const hasBody = Number(req.get("content-length") ?? 0) > 0 || req.get("transfer-encoding");
-  if (hasBody && !type.includes("application/json")) {
+  const isImageUpload = req.path === "/api/owner/uploads" && type.startsWith("image/");
+  if (hasBody && !type.includes("application/json") && !isImageUpload) {
     return next(new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Requests must be sent as JSON"));
   }
   next();

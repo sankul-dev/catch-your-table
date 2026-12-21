@@ -18,3 +18,84 @@ export interface ApiErrorBody {
     fields?: Record<string, string>;
   };
 }
+
+export type VenueStatus = "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "SUSPENDED";
+
+export interface SportRef {
+  slug: string;
+  name: string;
+}
+
+export interface VenueCard {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  addressLine: string;
+  latitude: number | null;
+  longitude: number | null;
+  ratingAvg: number;
+  ratingCount: number;
+  amenities: string[];
+  sports: SportRef[];
+  minPricePaise: number | null;
+  photo: { url: string; alt: string } | null;
+  status: VenueStatus;
+}
+
+export interface VenueSearchResult {
+  venues: VenueCard[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+}
+
+export interface VenueDetail {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  addressLine: string;
+  city: string;
+  state: string;
+  pincode: string;
+  latitude: number | null;
+  longitude: number | null;
+  phone: string | null;
+  timezone: string;
+  amenities: string[];
+  rules: string;
+  status: VenueStatus;
+  freeCancellationHours: number;
+  lateCancelRefundPct: number;
+  ratingAvg: number;
+  ratingCount: number;
+  photos: { id: string; url: string; alt: string; credit: string | null }[];
+  openingHours: { dayOfWeek: number; opensAt: number; closesAt: number }[];
+  courts: { id: string; name: string; sport: SportRef; slotMinutes: number; basePricePaise: number }[];
+  sports: SportRef[];
+  minPricePaise: number | null;
+  hostName: string;
+  bookingWindowDays: number;
+  today: string;
+}
+
+export type SlotStatus = "available" | "booked" | "past" | "blocked";
+
+export interface SlotView {
+  start: string;
+  end: string;
+  startMinute: number;
+  endMinute: number;
+  pricePaise: number;
+  status: SlotStatus;
+}
+
+export interface CourtAvailability {
+  courtId: string;
+  name: string;
+  sport: SportRef;
+  slotMinutes: number;
+  slots: SlotView[];
+}

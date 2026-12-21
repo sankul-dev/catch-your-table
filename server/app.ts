@@ -7,12 +7,18 @@ import { csrfGuard } from "./lib/security.js";
 import { authRouter } from "./routes/auth.js";
 import { contactRouter } from "./routes/contact.js";
 import { metaRouter } from "./routes/meta.js";
+import { ownerRouter } from "./routes/owner.js";
+import { venuesRouter } from "./routes/venues.js";
+import { bookingsRouter } from "./routes/bookings.js";
+import { webhooksRouter } from "./routes/webhooks.js";
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
   app.use(helmet());
+  // Webhooks need the raw body for signature checks, so they go before the JSON parser.
+  app.use("/api/webhooks", webhooksRouter);
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
   app.use(csrfGuard);
@@ -25,6 +31,9 @@ export function createApp() {
   app.use("/api", metaRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/contact", contactRouter);
+  app.use("/api/venues", venuesRouter);
+  app.use("/api/owner", ownerRouter);
+  app.use("/api/bookings", bookingsRouter);
 
   app.use("/api", notFoundHandler);
   app.use(errorHandler);

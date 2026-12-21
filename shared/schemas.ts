@@ -73,3 +73,117 @@ export const contactSchema = z.object({
   topic: z.enum(CONTACT_TOPICS, { message: "Choose a topic" }),
   message: z.string().trim().min(10, "Please write at least 10 characters").max(4000, "Message is too long"),
 });
+
+// ---------- Venues ----------
+
+export const AMENITIES = [
+  "Parking",
+  "Changing rooms",
+  "Showers",
+  "Drinking water",
+  "Washrooms",
+  "Floodlights",
+  "Equipment on rent",
+  "Cafeteria",
+  "First aid",
+  "Seating area",
+  "Air conditioned",
+  "Wi-Fi",
+  "Coaching available",
+  "Lockers",
+] as const;
+
+export const INDIAN_STATES = [
+  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
+  "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
+  "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
+  "Ladakh", "Lakshadweep", "Puducherry",
+] as const;
+
+const optionalCoord = (min: number, max: number) =>
+  z.preprocess((v) => (v === "" || v === null || v === undefined ? null : Number(v)), z.number().min(min).max(max).nullable());
+
+export const venueSchema = z.object({
+  name: z.string().trim().min(3, "Name must be at least 3 characters").max(100),
+  description: z.string().trim().max(3000).default(""),
+  addressLine: z.string().trim().min(5, "Enter the street address").max(200),
+  city: z.string().trim().min(2, "Enter the city").max(60),
+  state: z.enum(INDIAN_STATES, { message: "Choose a state" }),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit PIN code"),
+  latitude: optionalCoord(-90, 90),
+  longitude: optionalCoord(-180, 180),
+  phone: z.preprocess((v) => (v === "" ? null : v), phoneSchema.nullable()).optional(),
+  amenities: z.array(z.enum(AMENITIES)).max(AMENITIES.length).default([]),
+  rules: z.string().trim().max(2000).default(""),
+  freeCancellationHours: z.coerce.number().int().min(0, "Can't be negative").max(168, "At most 7 days (168 hours)").default(24),
+  lateCancelRefundPct: z.coerce.number().int().min(0).max(100).default(0),
+});
+export type VenueInput = z.input<typeof venueSchema>;
+
+export const openingHoursSchema = z
+  .array(
+    z
+      .object({
+        dayOfWeek: z.number().int().min(0).max(6),
+        closed: z.boolean(),
+        opensAt: z.number().int().min(0).max(1440),
+        closesAt: z.number().int().min(0).max(1440),
+      })
+      .refine((h) => h.closed || h.closesAt > h.opensAt, { message: "Closing time must be after opening time", path: ["closesAt"] }),
+  )
+  .length(7, "Provide all 7 days")
+  .refine((days) => new Set(days.map((d) => d.dayOfWeek)).size === 7, "Each day must appear once");
+
+export const rupeesToPaise = z.coerce
+  .number({ message: "Enter a price" })
+  .min(0, "Price can't be negative")
+  .max(100000, "Price looks too high")
+  .transform((r) => Math.round(r * 100));
+
+export const SLOT_LENGTHS = [30, 45, 60, 90, 120] as const;
+
+export const courtSchema = z.object({
+  name: z.string().trim().min(1, "Give the court a name").max(60),
+  sportSlug: z.string().min(1, "Choose a sport"),
+  slotMinutes: z.coerce.number().refine((n) => (SLOT_LENGTHS as readonly number[]).includes(n), "Choose a slot length"),
+  basePrice: rupeesToPaise,
+  active: z.boolean().default(true),
+});
+export type CourtInput = z.input<typeof courtSchema>;
+
+export const pricingRulesSchema = z
+  .array(
+    z
+      .object({
+        dayOfWeek: z.number().int().min(0).max(6).nullable(),
+        startMinute: z.number().int().min(0).max(1440),
+        endMinute: z.number().int().min(0).max(1440),
+        price: rupeesToPaise,
+      })
+      .refine((r) => r.endMinute > r.startMinute, { message: "End must be after start", path: ["endMinute"] }),
+  )
+  .max(30);
+
+export const photoSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .url("Enter a valid image URL")
+    .refine((u) => u.startsWith("https://") || u.startsWith("/"), "Image URL must use https"),
+  alt: z.string().trim().max(150).default(""),
+  credit: z.string().trim().max(150).optional(),
+});
+
+export const venueSearchSchema = z.object({
+  city: z.string().trim().max(60).optional(),
+  sport: z.string().trim().max(40).optional(),
+  q: z.string().trim().max(80).optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
+  amenities: z.preprocess((v) => (typeof v === "string" ? v.split(",").filter(Boolean) : v), z.array(z.string()).optional()),
+  sort: z.enum(["recommended", "rating", "price_asc", "price_desc", "newest"]).default("recommended"),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+});
