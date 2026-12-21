@@ -154,4 +154,10 @@ describe("owner venue management", () => {
     const { agent: o } = await signUp(agent(), { role: "OWNER" });
     await o.post("/api/owner/uploads").set("Content-Type", "image/png").send(Buffer.from([0x89, 0x50, 0x4e, 0x47])).expect(503);
   });
+
+  it("public config reports which optional services are switched on", async () => {
+    const res = await request(app).get("/api/config").expect(200);
+    expect(res.body).toMatchObject({ uploadsEnabled: false, emailEnabled: false, googleClientId: null, razorpayKeyId: null });
+    expect(typeof res.body.paymentsSimulated).toBe("boolean");
+  });
 });

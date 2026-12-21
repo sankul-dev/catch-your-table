@@ -7,6 +7,7 @@ import { SlotList, StatusBadge } from "@/components/BookingBits";
 import { Alert, EmptyState, PageLoader, Spinner } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useBooking, type BookingView } from "@/lib/bookings";
+import { useConfig } from "@/lib/config";
 import { formatDate, formatPaise } from "@/lib/format";
 import { useTitle } from "@/lib/useTitle";
 import { ReviewForm } from "./ReviewForm";
@@ -27,6 +28,7 @@ function BookingQr({ code }: { code: string }) {
 export default function BookingDetailPage() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
+  const config = useConfig();
   const { data: b, isPending, isError, error } = useBooking(id);
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
@@ -54,6 +56,7 @@ export default function BookingDetailPage() {
   };
 
   const isNew = params.get("new") === "1" && b.status === "CONFIRMED";
+  const emailEnabled = config.data?.emailEnabled ?? false;
   const refunded = b.refunds.reduce((s, r) => s + r.amountPaise, 0);
   const refundIfCancel = b.cancelRefundPct !== null ? Math.round((b.totalPaise * b.cancelRefundPct) / 100) : 0;
 
@@ -64,7 +67,9 @@ export default function BookingDetailPage() {
           <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-600" aria-hidden="true" />
           <div>
             <h1 className="text-xl font-extrabold">You're booked!</h1>
-            <p className="text-sm">We've emailed your confirmation to {b.player.email}. Show the code below at the venue.</p>
+            <p className="text-sm">
+              {emailEnabled ? `We've emailed your confirmation to ${b.player.email}. ` : ""}Show the code below at the venue.
+            </p>
           </div>
         </div>
       )}

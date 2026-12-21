@@ -21,6 +21,7 @@ metaRouter.get("/config", (_req, res) => {
     googleClientId: e.GOOGLE_CLIENT_ID ?? null,
     razorpayKeyId: e.RAZORPAY_KEY_ID ?? null,
     uploadsEnabled: Boolean(e.BLOB_READ_WRITE_TOKEN),
+    emailEnabled: Boolean(e.RESEND_API_KEY),
     paymentsSimulated: paymentsSimulated(),
   });
 });
