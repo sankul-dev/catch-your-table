@@ -673,7 +673,7 @@ export default function AdminPage() {
   return (
     <div className="container-page py-10">
       <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Admin</h1>
-      <div className="mt-6 overflow-x-auto border-b border-slate-200">
+      <div className="mt-6 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         <nav className="-mb-px flex min-w-max gap-1" aria-label="Admin sections">
           {TABS.map((t) => (
             <button

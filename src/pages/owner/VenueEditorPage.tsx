@@ -136,7 +136,7 @@ export default function VenueEditorPage() {
         </div>
       )}
 
-      <div className="mt-6 overflow-x-auto border-b border-slate-200">
+      <div className="mt-6 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         <nav className="-mb-px flex min-w-max gap-1" aria-label="Venue sections">
           {TABS.map((t) => (
             <button
