@@ -3,7 +3,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { defaultShouldDehydrateQuery, focusManager, onlineManager, QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import * as Network from "expo-network";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { api, ApiError } from "./api";
 import { bundledCities, bundledPlaces, bundledVenues } from "./bundledListings";
@@ -36,7 +36,8 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   maxAge: Infinity,
   buster: "1",
   dehydrateOptions: {
-    shouldDehydrateQuery: (q) => q.queryKey[0] === SAVED && defaultShouldDehydrateQuery(q),
+    // Data that was never refreshed (time 0) is still the copy inside the app, so saving it again would only slow things down.
+    shouldDehydrateQuery: (q) => q.queryKey[0] === SAVED && q.state.dataUpdatedAt > 0 && defaultShouldDehydrateQuery(q),
     shouldDehydrateMutation: () => false,
   },
 };
@@ -64,13 +65,15 @@ const savedVenuesQuery = {
   initialDataUpdatedAt: 0,
 };
 
+export const savedVenues = (qc: QueryClient) => qc.getQueryData<VenueDetail[]>(VENUES_KEY) ?? bundledVenues;
+
 /** Uses the copy on this phone when the server can't be reached. */
 export async function orSaved<T>(qc: QueryClient, live: Promise<T>, fromSaved: (saved: VenueDetail[]) => T | undefined): Promise<T> {
   try {
     return await live;
   } catch (err) {
     if (!(err instanceof ApiError) || err.status !== 0) throw err;
-    const value = fromSaved(qc.getQueryData<VenueDetail[]>(VENUES_KEY) ?? bundledVenues);
+    const value = fromSaved(savedVenues(qc));
     if (value === undefined) throw err;
     return value;
   }
@@ -107,7 +110,7 @@ export function usePlaces(slugs: string[]) {
       staleTime: Infinity,
       refetchInterval: false as const,
       refetchOnReconnect: (q: { state: { data?: unknown } }) => q.state.data === undefined,
-      initialData: bundledPlaces[slug],
+      initialData: () => bundledPlaces(slug),
       initialDataUpdatedAt: 0,
     })),
     combine: (results) => ({
@@ -118,7 +121,21 @@ export function usePlaces(slugs: string[]) {
   });
 }
 
+/** False while the first screen is being drawn, so heavy work can wait for it. */
+export function useAfterOpening(ms: number) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setDone(true), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
+  return done;
+}
+
 export function KeepOfflineCopy() {
+  return useAfterOpening(3000) ? <RefreshSavedCopy /> : null;
+}
+
+function RefreshSavedCopy() {
   useQuery(savedVenuesQuery);
   const { data: cities } = usePlaceCities();
   usePlaces(cities.map((c) => c.slug));

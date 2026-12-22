@@ -8,7 +8,7 @@ import { PlaceCardView } from "@/components/PlaceCardView";
 import { VenueCardView } from "@/components/VenueCardView";
 import { Chip, Empty, ErrorState, Loading, styles as ui } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { orSaved, usePlaceCities, usePlaces } from "@/lib/offline";
+import { orSaved, savedVenues, useAfterOpening, usePlaceCities, usePlaces } from "@/lib/offline";
 import { filterPlaces, searchSavedVenues, type Place } from "@/lib/places";
 import { useCities, useSports } from "@/lib/queries";
 import { colors } from "@/lib/theme";
@@ -35,14 +35,23 @@ export default function VenuesScreen() {
   const cities = useCities();
   const sports = useSports();
 
+  const searchFor = (page: number) => {
+    const p = new URLSearchParams({ page: String(page), pageSize: "10" });
+    if (city) p.set("city", city);
+    if (sport) p.set("sport", sport);
+    if (q) p.set("q", q);
+    return p;
+  };
   const venues = useInfiniteQuery({
     queryKey: ["venues", city, sport, q],
     initialPageParam: 1,
+    // Shows the copy on this phone at once. The live list replaces it when the server answers.
+    placeholderData: () => {
+      const first = searchSavedVenues(savedVenues(qc), searchFor(1));
+      return first.total ? { pages: [first], pageParams: [1] } : undefined;
+    },
     queryFn: ({ pageParam }) => {
-      const p = new URLSearchParams({ page: String(pageParam), pageSize: "10" });
-      if (city) p.set("city", city);
-      if (sport) p.set("sport", sport);
-      if (q) p.set("q", q);
+      const p = searchFor(pageParam);
       return orSaved(qc, api.get<VenueSearchResult>(`/venues?${p.toString()}`), (saved) => searchSavedVenues(saved, p));
     },
     getNextPageParam: (last) => (last.page < last.pages ? last.page + 1 : undefined),
@@ -50,7 +59,8 @@ export default function VenuesScreen() {
 
   const { data: placeCities } = usePlaceCities();
   const cityNames = useMemo(() => Array.from(new Set([...placeCities.map((c) => c.name), ...(cities.data ?? []).map((c) => c.name)])).sort(), [placeCities, cities.data]);
-  const wanted = useMemo(() => placeCities.filter((c) => !city || c.name === city).map((c) => c.slug), [placeCities, city]);
+  const opened = useAfterOpening(300);
+  const wanted = useMemo(() => (opened ? placeCities.filter((c) => !city || c.name === city).map((c) => c.slug) : []), [opened, placeCities, city]);
   const places = usePlaces(wanted);
   const placeRows = useMemo(() => {
     const cityOf = new Map<Place, string>();
@@ -151,7 +161,7 @@ export default function VenuesScreen() {
       ListFooterComponent={venues.isFetchingNextPage ? <ActivityIndicator style={{ margin: 20 }} color={colors.brandMid} /> : <View style={{ height: 24 }} />}
       onEndReached={() => venues.hasNextPage && !venues.isFetchingNextPage && void venues.fetchNextPage()}
       onEndReachedThreshold={0.5}
-      refreshControl={<RefreshControl refreshing={venues.isRefetching && !venues.isFetchingNextPage} onRefresh={() => {
+      refreshControl={<RefreshControl refreshing={venues.isRefetching && !venues.isPlaceholderData && !venues.isFetchingNextPage} onRefresh={() => {
             void venues.refetch();
             places.refetch();
           }} tintColor={colors.brandMid} />}
