@@ -29,7 +29,7 @@ To point the app at a different server, set `EXPO_PUBLIC_API_URL`, for example `
 
 ## Build an installable app
 
-**Android APK (automatic):** every change to `mobile/` on `main` is built by GitHub Actions (`.github/workflows/android-apk.yml`) and published as the [latest app release](../../releases/tag/app-latest). Open that page on an Android phone, download `catch-your-table.apk` and install it. Pull requests get the APK as a build artifact.
+**Android APK (automatic):** every change to `mobile/` on `main` is built by GitHub Actions (`.github/workflows/android-apk.yml`) and published as the [latest app release](../../releases/tag/app-latest). Open that page on an Android phone, download `catch-your-table.apk` and install it. Each build gets its own version number. When a new one is published, the previous one is kept as a draft release, which only people with write access to the repository can see. Pull requests get the APK as a build artifact.
 
 **With Expo (EAS):** builds run on Expo's servers and need a free Expo account.
 

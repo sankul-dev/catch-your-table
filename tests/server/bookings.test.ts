@@ -70,6 +70,19 @@ describe("holds", () => {
     expect(await prisma.bookingSlot.count({ where: { active: true } })).toBe(1);
   });
 
+  it("answers every rival cleanly when many people race for the same slots", async () => {
+    const { venue, court } = await setup();
+    const players = await Promise.all(Array.from({ length: 6 }, () => signUp()));
+    for (let round = 0; round < 6; round++) {
+      const slots = [{ courtId: court.id, start: slotAt(3 + round, 12) }, { courtId: court.id, start: slotAt(3 + round, 13) }];
+      const results = await Promise.all(
+        players.map((p) => p.agent.post("/api/bookings").send({ venueId: venue.id, slots })),
+      );
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409, 409]);
+      await prisma.booking.deleteMany();
+    }
+  });
+
   it("releases expired holds so others can book", async () => {
     const { venue, court, player } = await setup();
     const body = { venueId: venue.id, slots: [{ courtId: court.id, start: slotAt(3, 12) }] };
