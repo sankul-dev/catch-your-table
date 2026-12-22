@@ -33,6 +33,7 @@ REGION = "us-west-2"
 OVERPASS_URLS = ["https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 USER_AGENT = "venue-listings-updater/1.0"
 MIN_CONFIDENCE = 0.5
+MIN_CONFIDENCE_VAGUE = 0.75  # when only the category says it's a sports place, not the name
 
 # ---------- Classification ----------
 
@@ -67,6 +68,10 @@ SPORT_CATEGORIES = set(CATEGORY_SPORT) | {
     "sports_club_and_league", "squash_court", "specialty_school", "country_club", "recreation_center",
 }
 MULTI_SPORT = re.compile(r"sports? ?(?:complex|arena|club|hub|cent(?:re|er)|zone|village|city|kingdom|park|ground|universe)|sportsplex|sportscape|kr(?:i|ee)da ?(?:sankul|sankool|mandal|mandir)|gymkhana|stadium", re.I)
+CITY_WORDS = {
+    "pune": "pune|balewadi", "mumbai": "mumbai|bombay|wankhede", "bengaluru": "bengaluru|bangalore|chinnaswamy", "hyderabad": "hyderabad",
+    "delhi": "new delhi|gurgaon|gurugram|noida", "chennai": "chennai|chepauk", "ahmedabad": "ahmedabad|motera", "kolkata": "kolkata|eden gardens?",
+}
 ACADEMY = re.compile(r"academy|acadamy|coaching|classes|institute|training", re.I)
 EXCLUDE = re.compile(
     r"chess|carrom|skat(?:e|ing)|archery|shooting|rifle|box(?:ing|er)|martial|karate|judo|taekwondo|kung ?fu|\bmma\b|wrestl|gymnast|yoga|dance|zumba|"
@@ -75,13 +80,13 @@ EXCLUDE = re.compile(
     r"construct|manufactur|supplier|services?\b|equipment|floorings?|infra\b|goods|\bstores?\b|\bshop\b|jersey|wear\b|pvt|private limited|ltd\b|\bllp\b|"
     r"\bbank\b|branch|hotel|resort|lodg|flats?\b|bhk|apartment|housing|society|parking|metro station|bus stop|cafe|café|restaurant|bakery|"
     r"school(?! ground)|college(?! ground)|vidyalaya|preschool|kids|"
-    r"infosys|symbiosis|\bsiib\b|\bscit\b|lakshadweep|water sports|hockey|handball|ritz|corinthians|sobha|godrej|campus|club ?house|water ?park|trampoline|dog\b|\bspa\b|caterers|office|studio|\bvr\b|police|army|afmc|"
+    r"infosys|symbiosis|\bsiib\b|\bscit\b|lakshadweep|water sports|hockey|handball|ritz|corinthians|sobha|godrej|campus|hilton|sheraton|marriott|hyatt|taj\b|oberoi|poolside|infinity pool|hostel|club ?house|water ?park|trampoline|dog\b|\bspa\b|caterers|office|studio|\bvr\b|police|army|naval|air force|afmc|airsoft|tents?\b|restro|pets?|vip exit|"
     r"race track|turf club(?!.*(?:football|cricket))|table tennis lover|knocking|tips\b",
     re.I,
 )
 
 
-GENERIC = re.compile(r"^(?:the )?(?:(?:swimming|cricket|tennis|badminton|basket ?ball|foot ?ball|sports?|table|turf|public|community|play|society) ?)*(?:pool|court|courts|ground|field|turf|stadium|club|complex|cent(?:re|er)|tank)?$", re.I)
+GENERIC = re.compile(r"^(?:the )?(?:(?:swimming|cricket|tennis|badminton|basket ?ball|foot ?ball|sports?|table|turf|public|community|play|society|indoor|outdoor|mini|new|central|city) ?)*(?:pool|court|courts|ground|field|turf|stadium|club|complex|cent(?:re|er)|tank)?$", re.I)
 
 
 def norm(text: str) -> str:
@@ -239,12 +244,19 @@ def read_overture(cities: list[dict]) -> tuple[str, dict[str, list[dict]]]:
     return release, rows
 
 
+def names_another_city(name: str, city: dict) -> bool:
+    """People tag places with the wrong pin, e.g. a Bengaluru stadium placed in Delhi."""
+    return any(re.search(rf"\b(?:{rx})\b", name, re.I) for slug, rx in CITY_WORDS.items() if slug != city["slug"])
+
+
 def from_overture(row: dict, city: dict) -> dict | None:
     name = clean_name((row["names"] or {}).get("primary") or "")
     if len(name) < 3 or (row["confidence"] or 0) < MIN_CONFIDENCE or row["operating_status"] in ("permanently_closed", "temporarily_closed"):
         return None
     found = classify(name, (row["taxonomy"] or {}).get("primary"))
-    if not found:
+    if not found or names_another_city(name, city):
+        return None
+    if not sports_in(name) and not MULTI_SPORT.search(name) and row["confidence"] < MIN_CONFIDENCE_VAGUE:
         return None
     addr = (row["addresses"] or [{}])[0]
     pincode = re.sub(r"\D", "", addr.get("postcode") or "")
@@ -294,7 +306,7 @@ out tags center;"""
 def from_osm(el: dict, city: dict) -> dict | None:
     tags = el.get("tags", {})
     name = clean_name(tags.get("name:en") or tags.get("name") or "")
-    if len(name) < 3 or EXCLUDE.search(name) or GENERIC.match(name) or any(k.startswith("disused:") for k in tags):
+    if len(name) < 3 or EXCLUDE.search(name) or GENERIC.match(name) or names_another_city(name, city) or any(k.startswith("disused:") for k in tags):
         return None
     tagged = {OSM_SPORT[s.strip()] for s in tags.get("sport", "").split(";") if s.strip() in OSM_SPORT}
     if tags.get("leisure") == "swimming_pool":
@@ -338,6 +350,13 @@ def finish(items: list[dict], removed: set[str] = frozenset()) -> list[dict]:
         used.add(slug)
         out.append({"slug": slug, **{k: v for k, v in it.items() if k != "_score"}})
     return out
+
+
+def dump(data: dict) -> str:
+    """Compact JSON with one listing per line, so changes are easy to read."""
+    to_json = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+    head = to_json({k: v for k, v in data.items() if k != "listings"})
+    return f'{head[:-1]},"listings":[\n' + ",\n".join(to_json(i) for i in data["listings"]) + "\n]}\n"
 
 
 def load(path: Path) -> dict | None:
@@ -386,7 +405,7 @@ def main() -> int:
             "license": "ODbL-1.0. Contains data from OpenStreetMap contributors (ODbL-1.0) and Overture Maps Foundation (Meta, Microsoft: CDLA-Permissive-2.0; Foursquare: Apache-2.0). Cleaned, merged and filtered.",
             "listings": listings,
         }
-        (args.out / f"{city['slug']}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        (args.out / f"{city['slug']}.json").write_text(dump(data), "utf-8")
         index.append({"slug": city["slug"], "name": city["name"], "count": len(listings), "updatedAt": stamp})
         by = lambda s: sum(i["source"] == s for i in listings)
         print(f"{city['name']}: {len(listings)} listings ({by('overture')} Overture {release}, {by('osm')} OpenStreetMap)")

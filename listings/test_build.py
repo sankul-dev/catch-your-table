@@ -2,7 +2,7 @@
 
 import unittest
 
-from build import classify, clean_address, clean_name, clean_phone, clean_url, finish, from_osm
+from build import classify, clean_address, clean_name, clean_phone, clean_url, finish, from_osm, names_another_city
 
 PUNE = {"slug": "pune", "name": "Pune", "state": "Maharashtra", "bbox": [73.65, 18.38, 74.08, 18.75], "pincodes": ["41"]}
 
@@ -29,6 +29,7 @@ class Classify(unittest.TestCase):
             ("Kunte's Chess Academy", "sport_league"),
             ("Swimming Pool", "swimming_pool"),
             ("Ready Flats Behind Balewadi Stadium", "stadium_arena"),
+            ("Taj Poolside", "swimming_pool"),
             ("Golden Fitness Club", "sport_or_fitness_facility"),
         ]:
             self.assertIsNone(classify(name, category), name)
@@ -55,6 +56,12 @@ class Merge(unittest.TestCase):
         far = item(id="b" * 8, lat=18.6)
         self.assertEqual(len(finish([item(), far])), 2)
         self.assertEqual(len(finish([item(), far], {"b" * 8})), 1)
+
+
+class WrongCity(unittest.TestCase):
+    def test_drops_places_pinned_in_the_wrong_city(self):
+        self.assertTrue(names_another_city("M Chinnaswamy Stadium, Bengaluru", PUNE))
+        self.assertFalse(names_another_city("Balewadi Stadium, Pune", PUNE))
 
 
 class OpenStreetMap(unittest.TestCase):

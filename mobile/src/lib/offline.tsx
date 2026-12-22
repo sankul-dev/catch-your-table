@@ -1,14 +1,14 @@
 // Keeps public venue data on the phone. The app ships with a copy, so it works before the first connection too.
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { defaultShouldDehydrateQuery, focusManager, onlineManager, QueryClient, useQueries, useQuery } from "@tanstack/react-query";
+import { defaultShouldDehydrateQuery, focusManager, onlineManager, QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import * as Network from "expo-network";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { api, ApiError } from "./api";
 import { bundledCities, bundledPlaces, bundledVenues } from "./bundledListings";
 import type { CityPlaces, PlaceCity } from "./places";
+import { publicStore } from "./storage";
 import type { VenueDetail } from "./types";
 
 const SAVED = "saved";
@@ -32,7 +32,7 @@ export function createQueryClient() {
 
 /** Only shared, public data is saved. Bookings and account details are not. */
 export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
-  persister: createAsyncStoragePersister({ storage: AsyncStorage, key: "cyt-public-data", throttleTime: 2000 }),
+  persister: createAsyncStoragePersister({ storage: publicStore, key: "cyt-public-data", throttleTime: 2000 }),
   maxAge: Infinity,
   buster: "1",
   dehydrateOptions: {
@@ -85,11 +85,28 @@ export function usePlaceCities() {
   });
 }
 
+const placesKey = (slug: string) => [SAVED, "places", slug];
+
+function useNewerPlaces() {
+  const qc = useQueryClient();
+  const { data: cities, dataUpdatedAt } = usePlaceCities();
+  useEffect(() => {
+    for (const c of cities) {
+      const saved = qc.getQueryData<CityPlaces>(placesKey(c.slug));
+      if (saved && saved.updatedAt < c.updatedAt) void qc.refetchQueries({ queryKey: placesKey(c.slug) });
+    }
+  }, [qc, cities, dataUpdatedAt]);
+}
+
 export function usePlaces(slugs: string[]) {
   return useQueries({
     queries: slugs.map((slug) => ({
-      queryKey: [SAVED, "places", slug],
+      queryKey: placesKey(slug),
       queryFn: () => api.get<CityPlaces>(`/places/${slug}`),
+      // Big files: fetched again only when the small city list says there's a newer copy (useNewerPlaces).
+      staleTime: Infinity,
+      refetchInterval: false as const,
+      refetchOnReconnect: (q: { state: { data?: unknown } }) => q.state.data === undefined,
       initialData: bundledPlaces[slug],
       initialDataUpdatedAt: 0,
     })),
@@ -105,5 +122,6 @@ export function KeepOfflineCopy() {
   useQuery(savedVenuesQuery);
   const { data: cities } = usePlaceCities();
   usePlaces(cities.map((c) => c.slug));
+  useNewerPlaces();
   return null;
 }

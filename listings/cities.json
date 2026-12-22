@@ -1,3 +1,10 @@
 [
-  { "slug": "pune", "name": "Pune", "state": "Maharashtra", "bbox": [73.65, 18.38, 74.08, 18.75], "pincodes": ["41"] }
+  { "slug": "pune", "name": "Pune", "state": "Maharashtra", "bbox": [73.65, 18.38, 74.08, 18.75], "pincodes": ["41"] },
+  { "slug": "mumbai", "name": "Mumbai", "state": "Maharashtra", "bbox": [72.77, 18.88, 73.13, 19.32], "pincodes": ["40", "41"] },
+  { "slug": "bengaluru", "name": "Bengaluru", "state": "Karnataka", "bbox": [77.4, 12.8, 77.8, 13.18], "pincodes": ["56"] },
+  { "slug": "hyderabad", "name": "Hyderabad", "state": "Telangana", "bbox": [78.25, 17.22, 78.65, 17.6], "pincodes": ["50"] },
+  { "slug": "delhi", "name": "Delhi", "state": "Delhi", "bbox": [76.95, 28.38, 77.5, 28.9], "pincodes": ["11", "12", "20"] },
+  { "slug": "chennai", "name": "Chennai", "state": "Tamil Nadu", "bbox": [80.08, 12.8, 80.35, 13.25], "pincodes": ["60"] },
+  { "slug": "ahmedabad", "name": "Ahmedabad", "state": "Gujarat", "bbox": [72.45, 22.92, 72.72, 23.15], "pincodes": ["38"] },
+  { "slug": "kolkata", "name": "Kolkata", "state": "West Bengal", "bbox": [88.22, 22.42, 88.52, 22.72], "pincodes": ["70", "71"] }
 ]
