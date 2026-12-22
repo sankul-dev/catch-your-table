@@ -23,17 +23,23 @@ export interface VenueCard {
   name: string;
   city: string;
   addressLine: string;
+  latitude: number | null;
+  longitude: number | null;
+  amenities: string[];
   ratingAvg: number;
   ratingCount: number;
   sports: SportRef[];
   minPricePaise: number | null;
   photo: { url: string; alt: string } | null;
+  status: string;
+  isSample: boolean;
 }
 
 export interface VenueSearchResult {
   venues: VenueCard[];
   total: number;
   page: number;
+  pageSize: number;
   pages: number;
 }
 
@@ -52,6 +58,7 @@ export interface VenueDetail {
   timezone: string;
   amenities: string[];
   rules: string;
+  status: string;
   freeCancellationHours: number;
   lateCancelRefundPct: number;
   ratingAvg: number;
@@ -60,6 +67,7 @@ export interface VenueDetail {
   courts: { id: string; name: string; sport: SportRef; slotMinutes: number; basePricePaise: number }[];
   sports: SportRef[];
   minPricePaise: number | null;
+  isSample: boolean;
   hostName: string;
   bookingWindowDays: number;
   today: string;

@@ -4,12 +4,23 @@ import { useEffect } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { Link } from "react-router-dom";
 import { formatPaise } from "@/lib/format";
+import type { Place } from "../../shared/places";
 import type { VenueCard } from "../../shared/types";
+import { placePath } from "./PlaceCard";
 
 const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-function pin(active = false) {
+function pin(active = false, small = false) {
+  if (small) {
+    return L.divIcon({
+      className: "",
+      html: `<div style="width:16px;height:16px;border-radius:50%;background:${active ? "#ca763a" : "#fff"};border:4px solid ${active ? "#fff" : "#1b6052"};box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+      popupAnchor: [0, -8],
+    });
+  }
   return L.divIcon({
     className: "",
     html: `<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${active ? "#ca763a" : "#134b42"};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>`,
@@ -31,13 +42,24 @@ function FitBounds({ points }: { points: [number, number][] }) {
   return null;
 }
 
-export function VenuesMap({ venues, activeId, date, className = "h-full w-full" }: { venues: VenueCard[]; activeId?: string | null; date?: string; className?: string }) {
+export function VenuesMap({ venues, places = [], activeId, date, className = "h-full w-full" }: { venues: VenueCard[]; places?: { place: Place; city: string }[]; activeId?: string | null; date?: string; className?: string }) {
   const located = venues.filter((v) => v.latitude !== null && v.longitude !== null);
-  const points = located.map((v) => [v.latitude!, v.longitude!] as [number, number]);
+  const points = [...located.map((v) => [v.latitude!, v.longitude!] as [number, number]), ...places.map(({ place }) => [place.lat, place.lng] as [number, number])];
   return (
     <MapContainer center={[18.5204, 73.8567]} zoom={12} scrollWheelZoom className={className}>
       <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
       <FitBounds points={points} />
+      {places.map(({ place, city }) => (
+        <Marker key={place.id} position={[place.lat, place.lng]} icon={pin(place.id === activeId, true)} zIndexOffset={place.id === activeId ? 1000 : -500} title={place.name}>
+          <Popup>
+            <Link to={placePath(city, place)} className="font-semibold text-brand-800">
+              {place.name}
+            </Link>
+            <br />
+            <span>Not bookable here yet</span>
+          </Popup>
+        </Marker>
+      ))}
       {located.map((v) => (
         <Marker key={v.id} position={[v.latitude!, v.longitude!]} icon={pin(v.id === activeId)} zIndexOffset={v.id === activeId ? 1000 : 0}>
           <Popup>

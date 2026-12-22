@@ -5,6 +5,8 @@ The Android and iPhone app for Catch Your Table, built with Expo and Expo Router
 ## What it does
 
 - **Venues:** search by name or area, filter by city and sport, see photos, details and directions.
+- **Places to play:** real venues that aren't bookable here yet, with call and directions.
+- **Offline:** venues and places ship with the app and are saved on the phone, so browsing works without internet. They refresh when it's back.
 - **Booking:** pick a date and one or more free slots, hold them for 10 minutes, pay and get a QR booking code.
 - **My bookings:** upcoming and past bookings, booking code and QR, directions, call the venue, cancel with the refund shown first.
 - **Games:** browse open games, join or leave.

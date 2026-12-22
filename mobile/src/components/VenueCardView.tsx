@@ -18,10 +18,15 @@ export function VenueCardView({ venue }: { venue: VenueCard }) {
     >
       <View>
         {venue.photo ? (
-          <Image source={{ uri: imageUrl(venue.photo.url) }} accessibilityLabel={venue.photo.alt} style={{ width: "100%", aspectRatio: 16 / 9 }} contentFit="cover" transition={150} />
+          <Image source={{ uri: imageUrl(venue.photo.url) }} accessibilityLabel={venue.photo.alt} style={{ width: "100%", aspectRatio: 16 / 9, backgroundColor: colors.brandSoft }} contentFit="cover" transition={150} />
         ) : (
           <View style={{ width: "100%", aspectRatio: 16 / 9, backgroundColor: colors.brandSoft }} />
         )}
+        {venue.isSample ? (
+          <View style={{ position: "absolute", left: 10, top: 10, backgroundColor: "rgba(15,23,42,0.8)", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
+            <Text style={{ color: colors.white, fontSize: 12, fontWeight: "700" }}>Sample</Text>
+          </View>
+        ) : null}
         {venue.minPricePaise != null ? (
           <View style={{ position: "absolute", right: 10, bottom: 10, backgroundColor: "rgba(255,255,255,0.95)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
             <Text style={{ fontWeight: "800", color: colors.text }}>

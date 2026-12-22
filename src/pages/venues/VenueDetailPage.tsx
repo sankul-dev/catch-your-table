@@ -2,7 +2,8 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Clock, MapPin, Phone, ShieldCh
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Alert, EmptyState, PageLoader, Spinner } from "@/components/ui";
-import { Rating, VenuePhoto } from "@/components/VenueCard";
+import { Rating, SampleTag, VenuePhoto } from "@/components/VenueCard";
+import { useOnline } from "@/lib/offline";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatPaise, minutesToLabel } from "@/lib/format";
@@ -61,6 +62,7 @@ export default function VenueDetailPage() {
   const [params, setParams] = useSearchParams();
   const { data: venue, isPending, isError, error } = useVenue(slug);
   const { user } = useAuth();
+  const online = useOnline();
   const navigate = useNavigate();
   const qc = useQueryClient();
   useTitle(venue ? `${venue.name}, ${venue.city}` : "Venue");
@@ -167,6 +169,11 @@ export default function VenueDetailPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{venue.name}</h1>
+          {venue.isSample && (
+            <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+              <SampleTag /> A made-up venue so you can try booking.
+            </p>
+          )}
           <p className="mt-1 flex items-center gap-1.5 text-slate-600">
             <MapPin className="h-4 w-4" aria-hidden="true" /> {venue.addressLine}, {venue.city} {venue.pincode}
           </p>
@@ -182,7 +189,11 @@ export default function VenueDetailPage() {
             <h2 id="slots-h" className="mb-4 text-xl font-bold text-slate-900">
               Book a slot
             </h2>
-            <SlotPicker venue={venue} date={date} onDateChange={setDate} sport={sport} onSportChange={setSport} selected={selected} onToggle={toggle} />
+            {online ? (
+              <SlotPicker venue={venue} date={date} onDateChange={setDate} sport={sport} onSportChange={setSport} selected={selected} onToggle={toggle} />
+            ) : (
+              <Alert kind="info">You're offline, so we can't check which slots are free. They'll load as soon as you reconnect.</Alert>
+            )}
           </section>
 
           {venue.description && (

@@ -8,7 +8,7 @@ import { badRequest, notFound } from "../lib/errors.js";
 import { BOOKING_WINDOW_DAYS, venueAvailability } from "../services/availability.js";
 import { addDays, isValidDateString, todayIn } from "../services/time.js";
 import { expireStaleHolds } from "../services/bookings.js";
-import { minPrice, sportsOf, toVenueCard, venueCardInclude } from "../services/venues.js";
+import { minPrice, toVenueCard, toVenueDetail, venueCardInclude, venueDetailInclude } from "../services/venues.js";
 
 export const venuesRouter = Router();
 
@@ -73,6 +73,21 @@ venuesRouter.get(
   }),
 );
 
+/** Everything a phone or browser saves so venues can still be browsed without internet. */
+venuesRouter.get(
+  "/offline-copy",
+  handler(async (_req, res) => {
+    const venues = await prisma.venue.findMany({
+      where: { status: "APPROVED", courts: { some: { active: true } } },
+      include: venueDetailInclude,
+      orderBy: [{ ratingCount: "desc" }, { createdAt: "asc" }],
+      take: 200,
+    });
+    res.set("Cache-Control", "public, max-age=300");
+    res.json({ venues: venues.map(toVenueDetail) });
+  }),
+);
+
 async function findVisibleVenue(slug: string, user: { id: string; role: string } | undefined) {
   const venue = await prisma.venue.findUnique({ where: { slug } });
   if (!venue) throw notFound("Venue not found");
@@ -86,50 +101,8 @@ venuesRouter.get(
   "/:slug",
   handler(async (req, res) => {
     const base = await findVisibleVenue(String(req.params.slug), req.user);
-    const v = await prisma.venue.findUniqueOrThrow({
-      where: { id: base.id },
-      include: {
-        photos: { orderBy: { sortOrder: "asc" } },
-        openingHours: { orderBy: { dayOfWeek: "asc" } },
-        courts: {
-          where: { active: true },
-          include: { sport: { select: { slug: true, name: true } }, pricingRules: true },
-          orderBy: [{ sport: { name: "asc" } }, { name: "asc" }],
-        },
-        owner: { select: { name: true } },
-      },
-    });
-    res.json({
-      venue: {
-        id: v.id,
-        slug: v.slug,
-        name: v.name,
-        description: v.description,
-        addressLine: v.addressLine,
-        city: v.city,
-        state: v.state,
-        pincode: v.pincode,
-        latitude: v.latitude,
-        longitude: v.longitude,
-        phone: v.phone,
-        timezone: v.timezone,
-        amenities: v.amenities,
-        rules: v.rules,
-        status: v.status,
-        freeCancellationHours: v.freeCancellationHours,
-        lateCancelRefundPct: v.lateCancelRefundPct,
-        ratingAvg: Math.round(v.ratingAvg * 10) / 10,
-        ratingCount: v.ratingCount,
-        photos: v.photos.map((p) => ({ id: p.id, url: p.url, alt: p.alt, credit: p.credit })),
-        openingHours: v.openingHours.map((h) => ({ dayOfWeek: h.dayOfWeek, opensAt: h.opensAt, closesAt: h.closesAt })),
-        courts: v.courts.map((c) => ({ id: c.id, name: c.name, sport: c.sport, slotMinutes: c.slotMinutes, basePricePaise: c.basePricePaise })),
-        sports: sportsOf(v),
-        minPricePaise: minPrice(v),
-        hostName: v.owner.name,
-        bookingWindowDays: BOOKING_WINDOW_DAYS,
-        today: todayIn(v.timezone),
-      },
-    });
+    const v = await prisma.venue.findUniqueOrThrow({ where: { id: base.id }, include: venueDetailInclude });
+    res.json({ venue: toVenueDetail(v) });
   }),
 );
 

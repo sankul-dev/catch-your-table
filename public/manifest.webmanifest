@@ -1,0 +1,13 @@
+{
+  "name": "Catch Your Table",
+  "short_name": "Catch Your Table",
+  "description": "Find and book sports venues near you.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf7f1",
+  "theme_color": "#134b42",
+  "icons": [
+    { "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" },
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

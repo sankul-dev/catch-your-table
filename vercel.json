@@ -3,6 +3,11 @@
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "listings/data/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",

@@ -16,6 +16,7 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  LISTINGS_URL: z.string().url().optional(),
   PAYMENTS_SIMULATED: z.string().optional(),
 });
 

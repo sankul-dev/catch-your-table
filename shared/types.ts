@@ -41,6 +41,8 @@ export interface VenueCard {
   minPricePaise: number | null;
   photo: { url: string; alt: string } | null;
   status: VenueStatus;
+  /** One of our made-up demo venues, not a real place. */
+  isSample: boolean;
 }
 
 export interface VenueSearchResult {
@@ -76,6 +78,7 @@ export interface VenueDetail {
   courts: { id: string; name: string; sport: SportRef; slotMinutes: number; basePricePaise: number }[];
   sports: SportRef[];
   minPricePaise: number | null;
+  isSample: boolean;
   hostName: string;
   bookingWindowDays: number;
   today: string;
