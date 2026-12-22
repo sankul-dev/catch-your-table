@@ -7,3 +7,4 @@ dist
 coverage
 *.log
 /server/generated/prisma
+__pycache__/

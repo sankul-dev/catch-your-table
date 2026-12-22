@@ -1,15 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PlaceCardView } from "@/components/PlaceCardView";
 import { VenueCardView } from "@/components/VenueCardView";
 import { Chip, Empty, ErrorState, Loading, styles as ui } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
+import { orSaved, usePlaceCities, usePlaces } from "@/lib/offline";
+import { filterPlaces, searchSavedVenues, type Place } from "@/lib/places";
 import { useCities, useSports } from "@/lib/queries";
 import { colors } from "@/lib/theme";
-import type { VenueSearchResult } from "@/lib/types";
+import type { VenueCard, VenueSearchResult } from "@/lib/types";
+
+type Row = { key: string; venue: VenueCard } | { key: string; heading: string } | { key: string; place: Place; city: string };
 
 function useDebounced<T>(value: T, ms: number) {
   const [v, setV] = useState(value);
@@ -26,6 +31,7 @@ export default function VenuesScreen() {
   const [sport, setSport] = useState<string | null>(null);
   const [text, setText] = useState("");
   const q = useDebounced(text.trim(), 350);
+  const qc = useQueryClient();
   const cities = useCities();
   const sports = useSports();
 
@@ -37,12 +43,27 @@ export default function VenuesScreen() {
       if (city) p.set("city", city);
       if (sport) p.set("sport", sport);
       if (q) p.set("q", q);
-      return api.get<VenueSearchResult>(`/venues?${p.toString()}`);
+      return orSaved(qc, api.get<VenueSearchResult>(`/venues?${p.toString()}`), (saved) => searchSavedVenues(saved, p));
     },
     getNextPageParam: (last) => (last.page < last.pages ? last.page + 1 : undefined),
   });
 
-  const list = venues.data?.pages.flatMap((p) => p.venues) ?? [];
+  const { data: placeCities } = usePlaceCities();
+  const cityNames = useMemo(() => Array.from(new Set([...placeCities.map((c) => c.name), ...(cities.data ?? []).map((c) => c.name)])).sort(), [placeCities, cities.data]);
+  const wanted = useMemo(() => placeCities.filter((c) => !city || c.name === city).map((c) => c.slug), [placeCities, city]);
+  const places = usePlaces(wanted);
+  const placeRows = useMemo(() => {
+    const cityOf = new Map<Place, string>();
+    for (const c of places.cities) for (const p of c.listings) cityOf.set(p, c.slug);
+    return filterPlaces([...cityOf.keys()], { sport, q }).map((place): Row => ({ key: place.id, place, city: cityOf.get(place)! }));
+  }, [places.cities, sport, q]);
+
+  // Bookable venues come first; other places follow once all of those are loaded.
+  const list = useMemo((): Row[] => {
+    const rows: Row[] = (venues.data?.pages.flatMap((p) => p.venues) ?? []).map((venue) => ({ key: venue.id, venue }));
+    if (venues.isPending || venues.hasNextPage || !placeRows.length) return rows;
+    return [...rows, { key: "places-heading", heading: `${placeRows.length} more ${placeRows.length === 1 ? "place" : "places"} to play` }, ...placeRows];
+  }, [venues.data, venues.isPending, venues.hasNextPage, placeRows]);
   const total = venues.data?.pages[0]?.total ?? 0;
 
   const header = (
@@ -73,8 +94,8 @@ export default function VenuesScreen() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 16 }}>
         <Chip label="All cities" active={!city} onPress={() => setCity(null)} />
-        {(cities.data ?? []).map((c) => (
-          <Chip key={c.name} label={c.name} active={city === c.name} onPress={() => setCity(c.name)} />
+        {cityNames.map((name) => (
+          <Chip key={name} label={name} active={city === name} onPress={() => setCity(name)} />
         ))}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 10 }}>
@@ -85,7 +106,7 @@ export default function VenuesScreen() {
       </ScrollView>
       {venues.data ? (
         <Text style={[ui.h3, { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 4 }]}>
-          {total} {total === 1 ? "venue" : "venues"}
+          {total === 0 ? "No venues to book here yet" : `${total} ${total === 1 ? "venue" : "venues"} to book`}
         </Text>
       ) : null}
     </View>
@@ -94,11 +115,22 @@ export default function VenuesScreen() {
   return (
     <FlatList
       data={list}
-      keyExtractor={(v) => v.id}
+      keyExtractor={(row) => row.key}
       ListHeaderComponent={header}
       renderItem={({ item }) => (
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-          <VenueCardView venue={item} />
+          {"venue" in item ? (
+            <VenueCardView venue={item.venue} />
+          ) : "place" in item ? (
+            <PlaceCardView place={item.place} city={item.city} />
+          ) : (
+            <View style={{ paddingTop: 16 }}>
+              <Text style={ui.h3} accessibilityRole="header">
+                {item.heading}
+              </Text>
+              <Text style={ui.hint}>Real venues that don't take bookings here yet. Call them or get directions.</Text>
+            </View>
+          )}
         </View>
       )}
       ListEmptyComponent={
@@ -119,7 +151,10 @@ export default function VenuesScreen() {
       ListFooterComponent={venues.isFetchingNextPage ? <ActivityIndicator style={{ margin: 20 }} color={colors.brandMid} /> : <View style={{ height: 24 }} />}
       onEndReached={() => venues.hasNextPage && !venues.isFetchingNextPage && void venues.fetchNextPage()}
       onEndReachedThreshold={0.5}
-      refreshControl={<RefreshControl refreshing={venues.isRefetching && !venues.isFetchingNextPage} onRefresh={() => void venues.refetch()} tintColor={colors.brandMid} />}
+      refreshControl={<RefreshControl refreshing={venues.isRefetching && !venues.isFetchingNextPage} onRefresh={() => {
+            void venues.refetch();
+            places.refetch();
+          }} tintColor={colors.brandMid} />}
       keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: colors.sand }}
     />

@@ -1,4 +1,10 @@
-# Photo credits
+# Credits
+
+## Place listings
+
+Real places to play (`listings/data`, and their copy in `mobile/assets/listings`) are built from [Overture Maps Foundation](https://docs.overturemaps.org/attribution) places (Meta and Microsoft data under CDLA-Permissive-2.0, Foursquare data under Apache-2.0, © Foursquare Labs, Inc.) and [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL 1.0). They were filtered, cleaned and merged, and the resulting files are available under the ODbL 1.0.
+
+## Photos
 
 Sample venue photos are from [Pexels](https://www.pexels.com) and used under the [Pexels License](https://www.pexels.com/license/) (free for commercial use, no attribution required). Real venues use photos uploaded by their owners.
 

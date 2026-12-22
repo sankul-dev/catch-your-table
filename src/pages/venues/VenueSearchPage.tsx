@@ -9,6 +9,7 @@ import { useTitle } from "@/lib/useTitle";
 import { todayIST, useCities, useVenueSearch } from "@/lib/venues";
 import { AMENITIES } from "../../../shared/schemas";
 import { CITIES } from "../HomePage";
+import { PlacesResults, usePlaceResults } from "../places/PlacesResults";
 
 const VenuesMap = lazy(() => import("@/components/Map").then((m) => ({ default: m.VenuesMap })));
 
@@ -38,6 +39,10 @@ export default function VenueSearchPage() {
   const search = useVenueSearch(params);
   const cityOptions = Array.from(new Set([...(cities?.map((c) => c.name) ?? []), ...CITIES])).sort();
   const selectedAmenities = (params.get("amenities") ?? "").split(",").filter(Boolean);
+
+  // We don't know prices or amenities for places that aren't on the platform, so those filters hide them.
+  const venueOnlyFilters = Boolean(params.get("minPrice") || params.get("maxPrice") || selectedAmenities.length);
+  const places = usePlaceResults({ city, sport, q: params.get("q") ?? "", enabled: !venueOnlyFilters });
 
   const update = (patch: Record<string, string | null>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -132,7 +137,7 @@ export default function VenueSearchPage() {
         <section aria-labelledby="results-h" className={mobileView === "map" ? "hidden lg:block" : ""}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 id="results-h" className="text-xl font-extrabold text-slate-900">
-              {data ? `${data.total} ${data.total === 1 ? "venue" : "venues"}` : "Venues"}
+              {data?.total === 0 ? "No venues to book" : data ? `${data.total} ${data.total === 1 ? "venue" : "venues"} to book` : "Venues to book"}
               {sportName ? ` for ${sportName}` : ""}
               {city ? ` in ${city}` : ""}
             </h1>
@@ -152,10 +157,12 @@ export default function VenueSearchPage() {
             <EmptyState title="Couldn't load venues">{errorMessage(search.error)}</EmptyState>
           ) : !data ? (
             <div className="grid gap-5 sm:grid-cols-2">{Array.from({ length: 6 }, (_, i) => <VenueCardSkeleton key={i} />)}</div>
+          ) : data.venues.length === 0 && places.total > 0 ? (
+            <p className="text-sm text-slate-600">Nobody takes bookings here for this search yet, but you can play at the places below.</p>
           ) : data.venues.length === 0 ? (
             <EmptyState
               icon={<Search className="h-6 w-6" />}
-              title="No venues match your search"
+              title="No bookable venues match your search"
               action={
                 <button type="button" className="btn-secondary" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
                   Clear all filters
@@ -186,12 +193,16 @@ export default function VenueSearchPage() {
               )}
             </>
           )}
+
+          {!venueOnlyFilters && page === (data?.pages ?? 1) && (
+            <PlacesResults results={places} label={`${sportName ? ` ${sportName.toLowerCase()}` : ""}${city ? ` in ${city}` : ""}`} hovered={hovered} onHover={setHovered} />
+          )}
         </section>
 
         <aside className={`${mobileView === "list" ? "hidden" : "block"} lg:block`} aria-label="Map of venues">
           <div className="sticky top-36 h-[calc(100vh-10rem)] overflow-hidden rounded-2xl border border-slate-200">
             <Suspense fallback={<div className="h-full animate-pulse bg-slate-100" />}>
-              <VenuesMap venues={data?.venues ?? []} activeId={hovered} date={date || undefined} />
+              <VenuesMap venues={data?.venues ?? []} places={places.visible} activeId={hovered} date={date || undefined} />
             </Suspense>
           </div>
         </aside>

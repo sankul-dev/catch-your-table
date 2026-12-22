@@ -21,6 +21,7 @@ const RefundPolicyPage = lazy(() => import("@/pages/info/legal").then((m) => ({ 
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const VenueSearchPage = lazy(() => import("@/pages/venues/VenueSearchPage"));
 const VenueDetailPage = lazy(() => import("@/pages/venues/VenueDetailPage"));
+const PlaceDetailPage = lazy(() => import("@/pages/places/PlaceDetailPage"));
 const CheckoutPage = lazy(() => import("@/pages/bookings/CheckoutPage"));
 const MyBookingsPage = lazy(() => import("@/pages/bookings/MyBookingsPage"));
 const BookingDetailPage = lazy(() => import("@/pages/bookings/BookingDetailPage"));
@@ -52,6 +53,7 @@ const router = createBrowserRouter([
       { path: "account", element: auth(<AccountPage />) },
       { path: "venues", element: s(<VenueSearchPage />) },
       { path: "venues/:slug", element: s(<VenueDetailPage />) },
+      { path: "places/:city/:slug", element: s(<PlaceDetailPage />) },
       { path: "checkout/:id", element: auth(<CheckoutPage />) },
       { path: "bookings", element: auth(<MyBookingsPage />) },
       { path: "bookings/:id", element: auth(<BookingDetailPage />) },

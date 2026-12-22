@@ -1,12 +1,27 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { searchSavedVenues } from "../../shared/places";
 import type { CourtAvailability, VenueDetail, VenueSearchResult } from "../../shared/types";
-import { api } from "./api";
+import { api, ApiError } from "./api";
+import { SAVED_VENUES_KEY } from "./offline";
+
+/** Uses the copy saved on this device when the server can't be reached. */
+async function orSaved<T>(qc: QueryClient, live: Promise<T>, fromSaved: (saved: VenueDetail[]) => T | undefined): Promise<T> {
+  try {
+    return await live;
+  } catch (err) {
+    const saved = err instanceof ApiError && err.status === 0 ? qc.getQueryData<VenueDetail[]>(SAVED_VENUES_KEY) : undefined;
+    const value = saved && fromSaved(saved);
+    if (value === undefined) throw err;
+    return value;
+  }
+}
 
 export function useVenueSearch(params: URLSearchParams) {
+  const qc = useQueryClient();
   const qs = params.toString();
   return useQuery({
     queryKey: ["public", "venues", qs],
-    queryFn: ({ signal }) => api.get<VenueSearchResult>(`/venues?${qs}`, signal),
+    queryFn: ({ signal }) => orSaved(qc, api.get<VenueSearchResult>(`/venues?${qs}`, signal), (saved) => searchSavedVenues(saved, params)),
     placeholderData: keepPreviousData,
   });
 }
@@ -20,9 +35,15 @@ export function useCities() {
 }
 
 export function useVenue(slug: string) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ["venue", slug],
-    queryFn: () => api.get<{ venue: VenueDetail }>(`/venues/${encodeURIComponent(slug)}`).then((r) => r.venue),
+    queryFn: () =>
+      orSaved(
+        qc,
+        api.get<{ venue: VenueDetail }>(`/venues/${encodeURIComponent(slug)}`).then((r) => r.venue),
+        (saved) => saved.find((v) => v.slug === slug),
+      ),
   });
 }
 

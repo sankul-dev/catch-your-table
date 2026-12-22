@@ -10,6 +10,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { addDays, dayChip, rupees, time } from "@/lib/format";
 import { imageUrl } from "@/lib/config";
+import { orSaved, useOnline } from "@/lib/offline";
 import { colors, radius } from "@/lib/theme";
 import type { CourtAvailability, VenueDetail } from "@/lib/types";
 
@@ -21,14 +22,18 @@ export default function VenueScreen() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const { user } = useAuth();
-  const venue = useQuery({ queryKey: ["venue", slug], queryFn: () => api.get<{ venue: VenueDetail }>(`/venues/${slug}`), select: (d) => d.venue });
+  const online = useOnline();
+  const venue = useQuery({ queryKey: ["venue", slug], queryFn: () => orSaved(qc, api.get<{ venue: VenueDetail }>(`/venues/${slug}`), (saved) => { const found = saved.find((x) => x.slug === slug); return found && { venue: found }; }), select: (d) => d.venue });
   const [date, setDate] = useState<string | null>(null);
   const [sport, setSport] = useState<string | null>(null);
   const [picked, setPicked] = useState<{ courtId: string; start: string; pricePaise: number }[]>([]);
   const [booking, setBooking] = useState(false);
   const [bookError, setBookError] = useState<string | null>(null);
 
-  const day = date ?? venue.data?.today ?? null;
+  // A saved copy can hold an old date, so never start before today.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const firstDay = venue.data && venue.data.today > today ? venue.data.today : today;
+  const day = date ?? (venue.data ? firstDay : null);
   const availability = useQuery({
     queryKey: ["availability", slug, day, sport],
     enabled: Boolean(day),
@@ -39,8 +44,8 @@ export default function VenueScreen() {
   const days = useMemo(() => {
     if (!venue.data) return [];
     const n = Math.min(DAYS_SHOWN, venue.data.bookingWindowDays + 1);
-    return Array.from({ length: n }, (_, i) => addDays(venue.data!.today, i));
-  }, [venue.data]);
+    return Array.from({ length: n }, (_, i) => addDays(firstDay, i));
+  }, [venue.data, firstDay]);
 
   if (venue.isPending) return <Loading />;
   if (venue.isError) return <ErrorState message={errorMessage(venue.error)} onRetry={() => void venue.refetch()} />;
@@ -108,6 +113,7 @@ export default function VenueScreen() {
         ) : null}
         <View style={{ padding: 16, gap: 8 }}>
           <Text style={ui.h1}>{v.name}</Text>
+          {v.isSample ? <Tag label="Sample venue for trying out booking" tone="muted" /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             {v.ratingCount > 0 ? (
               <>
@@ -151,7 +157,7 @@ export default function VenueScreen() {
                 accessibilityLabel={`${c.top} ${c.bottom} ${c.month}`}
                 style={{ width: 58, paddingVertical: 8, borderRadius: radius.md, alignItems: "center", borderWidth: 1, borderColor: active ? colors.brandMid : colors.line, backgroundColor: active ? colors.brandMid : colors.white }}
               >
-                <Text style={{ fontSize: 12, color: active ? colors.brandLine : colors.muted }}>{d === v.today ? "Today" : c.top}</Text>
+                <Text style={{ fontSize: 12, color: active ? colors.brandLine : colors.muted }}>{d === firstDay ? "Today" : c.top}</Text>
                 <Text style={{ fontSize: 18, fontWeight: "800", color: active ? colors.white : colors.text }}>{c.bottom}</Text>
                 <Text style={{ fontSize: 11, color: active ? colors.brandLine : colors.muted }}>{c.month}</Text>
               </Pressable>
@@ -169,7 +175,9 @@ export default function VenueScreen() {
 
         <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 12 }}>
           {bookError ? <Notice tone="error">{bookError}</Notice> : null}
-          {availability.isPending ? (
+          {!online && !availability.data ? (
+            <Notice tone="warn">You're offline, so we can't check which slots are free. They'll load when you reconnect.</Notice>
+          ) : availability.isPending ? (
             <View style={{ height: 160 }}>
               <Loading label="Loading slots…" />
             </View>

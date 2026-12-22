@@ -1,0 +1,50 @@
+name: Daily listings
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 3:00 am in India
+  workflow_dispatch:
+  push:
+    branches: [main, dev]
+    paths: ["listings/**", ".github/workflows/listings.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: listings-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r listings/requirements.txt
+      - run: python listings/test_build.py
+      - name: Get the last published listings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p previous
+          gh release download listings-latest --dir previous --pattern "*.json" || cp listings/data/*.json previous/
+      - name: Build
+        run: python listings/build.py --out out --previous previous
+      - uses: actions/upload-artifact@v4
+        with:
+          name: listings
+          path: out
+          retention-days: 7
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Other branches publish a separate preview that the live site never reads.
+          TAG: ${{ github.ref == 'refs/heads/main' && 'listings-latest' || 'listings-preview' }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "${{ github.sha }}" \
+            --title "Place listings" \
+            --notes "Updated every day. Contains data from OpenStreetMap contributors (ODbL 1.0) and Overture Maps Foundation. Files are available under the ODbL 1.0."
+          gh release upload "$TAG" out/*.json --clobber

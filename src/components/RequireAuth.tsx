@@ -3,6 +3,7 @@ import { Building2 } from "lucide-react";
 import { Navigate, useLocation } from "react-router-dom";
 import type { Role } from "../../shared/types";
 import { useAuth } from "@/lib/auth";
+import { useOnline } from "@/lib/offline";
 import { api, errorMessage } from "@/lib/api";
 import type { PublicUser } from "../../shared/types";
 import { Alert, EmptyState, PageLoader, Spinner } from "./ui";
@@ -46,8 +47,16 @@ function BecomeOwner() {
 
 export function RequireAuth({ children, roles }: { children: ReactNode; roles?: Role[] }) {
   const { user, loading } = useAuth();
+  const online = useOnline();
   const location = useLocation();
   if (loading) return <PageLoader />;
+  if (!user && !online) {
+    return (
+      <div className="container-page py-16">
+        <EmptyState title="You're offline">This page needs internet. It will open when you reconnect.</EmptyState>
+      </div>
+    );
+  }
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   if (roles && !roles.includes(user.role)) {
     if (user.role === "PLAYER" && roles.includes("OWNER")) return <BecomeOwner />;

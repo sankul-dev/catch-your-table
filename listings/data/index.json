@@ -1,0 +1,52 @@
+{
+ "cities": [
+  {
+   "slug": "pune",
+   "name": "Pune",
+   "count": 310,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  },
+  {
+   "slug": "mumbai",
+   "name": "Mumbai",
+   "count": 454,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  },
+  {
+   "slug": "bengaluru",
+   "name": "Bengaluru",
+   "count": 678,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  },
+  {
+   "slug": "hyderabad",
+   "name": "Hyderabad",
+   "count": 406,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  },
+  {
+   "slug": "delhi",
+   "name": "Delhi",
+   "count": 645,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  },
+  {
+   "slug": "chennai",
+   "name": "Chennai",
+   "count": 445,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  },
+  {
+   "slug": "ahmedabad",
+   "name": "Ahmedabad",
+   "count": 119,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  },
+  {
+   "slug": "kolkata",
+   "name": "Kolkata",
+   "count": 252,
+   "updatedAt": "2026-12-22T09:02:44Z"
+  }
+ ]
+}

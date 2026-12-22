@@ -1,4 +1,5 @@
 import { MapPin, Star } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { formatPaise } from "@/lib/format";
 import type { VenueCard as VenueCardT } from "../../shared/types";
@@ -15,8 +16,18 @@ export function Rating({ avg, count, className = "" }: { avg: number; count: num
   );
 }
 
+export function SampleTag({ className = "" }: { className?: string }) {
+  return (
+    <span className={`rounded-md bg-slate-900/80 px-2 py-0.5 text-xs font-semibold text-white ${className}`} title="A made-up venue for trying out booking">
+      Sample
+    </span>
+  );
+}
+
 export function VenuePhoto({ photo, sport, className }: { photo: { url: string; alt: string } | null; sport?: string; className: string }) {
-  if (photo) return <img src={photo.url} alt={photo.alt} loading="lazy" decoding="async" className={`${className} object-cover`} />;
+  const [failed, setFailed] = useState<string | null>(null);
+  if (photo && failed !== photo.url)
+    return <img src={photo.url} alt={photo.alt} loading="lazy" decoding="async" onError={() => setFailed(photo.url)} className={`${className} object-cover`} />;
   return <SportArt slug={sport ?? "badminton"} className={className} />;
 }
 
@@ -31,6 +42,7 @@ export function VenueCard({ venue, date, highlighted, onHover }: { venue: VenueC
     >
       <div className="relative overflow-hidden">
         <VenuePhoto photo={venue.photo} sport={venue.sports[0]?.slug} className="aspect-[16/10] w-full transition duration-300 group-hover:scale-[1.03]" />
+        {venue.isSample && <SampleTag className="absolute top-3 left-3" />}
         {venue.minPricePaise !== null && (
           <span className="absolute right-3 bottom-3 rounded-lg bg-white/95 px-2.5 py-1 text-sm font-bold text-slate-900 shadow">
             {formatPaise(venue.minPricePaise)}

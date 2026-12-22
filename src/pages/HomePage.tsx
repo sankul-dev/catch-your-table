@@ -111,7 +111,7 @@ export default function HomePage() {
             <h2 id="sports-h" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               Pick your sport
             </h2>
-            <p className="mt-1 text-slate-600">Every venue lists live slots you can book right away.</p>
+            <p className="mt-1 text-slate-600">Book a live slot, or find real places to play near you.</p>
           </div>
           <Link to="/venues" className="hidden text-sm font-semibold text-brand-700 hover:underline sm:block">
             View all venues →

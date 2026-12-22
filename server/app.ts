@@ -11,6 +11,7 @@ import { authRouter } from "./routes/auth.js";
 import { contactRouter } from "./routes/contact.js";
 import { metaRouter } from "./routes/meta.js";
 import { ownerRouter } from "./routes/owner.js";
+import { placesRouter } from "./routes/places.js";
 import { venuesRouter } from "./routes/venues.js";
 import { bookingsRouter } from "./routes/bookings.js";
 import { webhooksRouter } from "./routes/webhooks.js";
@@ -50,6 +51,7 @@ export function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/contact", contactRouter);
   app.use("/api/venues", venuesRouter);
+  app.use("/api/places", placesRouter);
   app.use("/api/owner", ownerRouter);
   app.use("/api/bookings", bookingsRouter);
   app.use("/api/reviews", reviewsRouter);

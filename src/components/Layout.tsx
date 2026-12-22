@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { OfflineBanner } from "./OfflineBanner";
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -14,6 +15,7 @@ export function Layout() {
         Skip to content
       </a>
       <Header />
+      <OfflineBanner />
       <main id="main" className="flex-1">
         <Outlet />
       </main>

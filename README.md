@@ -46,12 +46,15 @@ For email, the free option is Gmail: turn on 2-Step Verification, create an app 
 - **Players:** search venues by city, sport, price and amenities, with a map; live slot availability; book and pay online; cancel with automatic refunds under each venue's policy; reviews after playing; pickup games; coaching requests
 - **Venue owners:** venue editor with map location, opening hours, courts, peak and weekend prices, photos; review before going live; calendar with walk-ins and blocked slots; bookings and earnings
 - **Coaches:** profile reviewed before going live; accept or decline requests
+- **Places to play:** real venues that don't take bookings here yet, from open map data, refreshed daily. See [listings/README.md](listings/README.md)
+- **Offline:** the website and app keep a saved copy of venues and places, and refresh when internet returns
 - **Admins:** venue and coach review, users, bookings and refunds, commission rate, contact messages
 
 ## Project layout
 
 ```
 api/            Vercel serverless entry for the API
+listings/       Real places to play: city list, builder and saved data
 mobile/         Expo (React Native) app for players
 server/         Express app, routes, services
 prisma/         Schema, migrations, seed
