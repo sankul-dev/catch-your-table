@@ -14,10 +14,13 @@ import type { CityPlaces, PlaceCity } from "./places";
 import type { VenueDetail } from "./types";
 import index from "../../assets/listings/index.json";
 import venues from "../../assets/listings/venues.json";
-${cities.map((c) => `import ${c} from "../../assets/listings/${c}.json";`).join("\n")}
 
 export const bundledCities = index.cities as PlaceCity[];
-export const bundledPlaces = { ${cities.join(", ")} } as unknown as Record<string, CityPlaces | undefined>;
+// Each city is read only when it is first needed, so the app opens faster.
+const cities: Record<string, () => unknown> = {
+${cities.map((c) => `  ${c}: () => require("../../assets/listings/${c}.json"),`).join("\n")}
+};
+export const bundledPlaces = (slug: string) => cities[slug]?.() as CityPlaces | undefined;
 export const bundledVenues = venues.venues as VenueDetail[];
 `,
 );
