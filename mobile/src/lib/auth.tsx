@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, setSessionToken, setUnauthorizedHandler } from "./api";
+import { forgetGoogleAccount } from "./google";
 import { tokenStore } from "./storage";
 import type { PublicUser } from "./types";
 
@@ -11,6 +12,7 @@ interface AuthState {
   ready: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  googleSignIn: (credential: string) => Promise<void>;
   signOut: () => Promise<void>;
   setUser: (u: PublicUser) => void;
 }
@@ -65,9 +67,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       signIn: async (email, password) => accept(await api.post("/auth/login", { email, password })),
       register: async (name, email, password) => accept(await api.post("/auth/register", { name, email, password, role: "PLAYER" })),
+      googleSignIn: async (credential) => accept(await api.post("/auth/google", { credential })),
       signOut: async () => {
         await api.post("/auth/logout").catch(() => undefined);
         await clear();
+        void forgetGoogleAccount();
       },
       setUser,
     }),

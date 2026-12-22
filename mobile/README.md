@@ -11,7 +11,7 @@ The Android and iPhone app for Catch Your Table, built with Expo and Expo Router
 - **My bookings:** upcoming and past bookings, booking code and QR, directions, call the venue, cancel with the refund shown first.
 - **Games:** browse open games, join or leave.
 - **Coaches:** browse coaches, send a coaching request, see replies.
-- **Account:** sign in, create an account, reset a password, edit name and mobile number, sign out.
+- **Account:** sign in with email or Google, create an account, reset a password, edit name and mobile number, sign out.
 
 Venue owners and admins manage everything on the website.
 
@@ -40,6 +40,17 @@ npx eas-cli@latest build --profile production --platform all    # for the Play S
 ```
 
 Publishing needs a Google Play developer account (one-time fee) and an Apple Developer account (yearly fee).
+
+## Google sign-in
+
+The Android app shows **Continue with Google** when the server has `GOOGLE_CLIENT_ID` set. It uses a small native module in `modules/google-sign-in`, so it appears in the installed app but not in Expo Go or on iPhone yet.
+
+Google only accepts apps it knows. The Google Cloud project that owns `GOOGLE_CLIENT_ID` needs a second OAuth client of type **Android** with:
+
+- **Package name:** `in.catchyourtable.app`
+- **SHA-1 fingerprint:** the certificate that signs the APK. The GitHub Actions build uses the standard debug certificate, `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. A build signed another way, such as one from EAS or the Play Store, needs its own Android client.
+
+The Android client ID isn't used in the code. If it's missing, Google's window closes straight away and nothing happens.
 
 ## Checks
 

@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { AuthLayout } from "@/components/AuthLayout";
+import { GoogleButton } from "@/components/GoogleButton";
 import { Button, Field, Notice, styles as ui } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +18,11 @@ export default function RegisterScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
+  const done = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
+
   const submit = async () => {
     const e: Record<string, string> = {};
     if (name.trim().length < 2) e.name = "Name must be at least 2 characters";
@@ -29,8 +35,7 @@ export default function RegisterScreen() {
     setBusy(true);
     try {
       await register(name.trim(), email.trim(), password);
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
+      done();
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorMessage(err));
@@ -46,6 +51,7 @@ export default function RegisterScreen() {
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" error={errors.email} />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" error={errors.password} hint="At least 8 characters, with a letter and a number." />
       <Button title="Create account" onPress={() => void submit()} loading={busy} />
+      <GoogleButton onSuccess={done} onError={setError} />
       <Text style={[ui.hint, { textAlign: "center", marginTop: 12 }]}>
         By creating an account you agree to our{" "}
         <Text style={{ color: colors.brandMid, fontWeight: "600" }} onPress={() => void Linking.openURL(`${SITE_URL}/terms`)}>

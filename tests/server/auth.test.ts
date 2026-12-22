@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { OAuth2Client } from "google-auth-library";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../server/db.js";
+import { resetEnvCache } from "../../server/env.js";
 import { outbox } from "../../server/lib/mailer.js";
 import { agent, app, signUp } from "./helpers.js";
 import request from "supertest";
@@ -183,6 +185,54 @@ describe("security basics", () => {
 
   it("Google sign-in reports not configured when no client ID is set", async () => {
     await request(app).post("/api/auth/google").send({ credential: "x".repeat(20) }).expect(503);
+  });
+});
+
+describe("Google sign-in", () => {
+  const google = { sub: "google-123", email: "Gita@Example.com", email_verified: true, name: "Gita Iyer" };
+  const signIn = () => request(app).post("/api/auth/google").send({ credential: "x".repeat(20) });
+  const mockGoogle = (payload: object) =>
+    vi.spyOn(OAuth2Client.prototype, "verifyIdToken").mockImplementation(async () => ({ getPayload: () => payload }) as never);
+
+  beforeEach(() => {
+    process.env.GOOGLE_CLIENT_ID = "web-client.apps.googleusercontent.com";
+    resetEnvCache();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete process.env.GOOGLE_CLIENT_ID;
+    resetEnvCache();
+  });
+
+  it("gives the mobile app a working session token, and browsers only a cookie", async () => {
+    const verify = mockGoogle(google);
+    const res = await signIn().set("X-CYT-Client", "mobile").expect(200);
+    expect(verify).toHaveBeenCalledWith(expect.objectContaining({ audience: "web-client.apps.googleusercontent.com" }));
+    expect(res.body.user).toMatchObject({ email: "gita@example.com", name: "Gita Iyer", role: "PLAYER", hasPassword: false });
+    const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${res.body.token}`).expect(200);
+    expect(me.body.user.id).toBe(res.body.user.id);
+
+    const browser = await signIn().expect(200);
+    expect(browser.body.user.id).toBe(res.body.user.id);
+    expect(browser.body.token).toBeUndefined();
+  });
+
+  it("signs in to the existing account with the same email", async () => {
+    await signUp(agent(), { email: "gita@example.com" });
+    mockGoogle(google);
+    const res = await signIn().expect(200);
+    expect(res.body.user.hasPassword).toBe(true);
+    expect(await prisma.user.count({ where: { email: "gita@example.com" } })).toBe(1);
+  });
+
+  it("rejects bad tokens and unverified Google emails", async () => {
+    vi.spyOn(OAuth2Client.prototype, "verifyIdToken").mockImplementation(async () => {
+      throw new Error("Wrong recipient");
+    });
+    await signIn().expect(401);
+    vi.restoreAllMocks();
+    mockGoogle({ ...google, email_verified: false });
+    await signIn().expect(401);
   });
 });
 
