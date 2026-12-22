@@ -97,7 +97,7 @@ GENERIC = re.compile(r"^(?:the )?(?:(?:swimming|cricket|tennis|badminton|basket 
 # OpenStreetMap maps every court and pool, many labelled only "Tennis Court 1" or "Big Pool". Initials such as "L.B. Stadium" are real names.
 UNNAMED = re.compile(rf"^(?!.*\b[a-z]\b[\W_]*\b[a-z]\b)[\W_]*(?:(?:{'|'.join(GENERIC_WORDS)}|[a-z]|\d)(?:[\W_]+|$))+$", re.I)
 # Campus and staff grounds that OpenStreetMap maps by name but visitors can't use.
-CAMPUS = re.compile(r"college|universit|school|\bi+ts?\b|\bii[a-z]+\b|i2it|\biim\b|\bvit\b|\bmit\b|jiit|\bjnu\b|\bjmi\b|\bdtu\b|\bipu\b|hkbk|institute|quarters|\bestates?\b|raheja|community|ammunition|camping|children|\bphase ?\d*$|\bh\d+\b|\bblock\b", re.I)
+CAMPUS = re.compile(r"honeywell|microsoft|\bbhel\b|\bccmb\b|\bdpsn?\b|vnrvjiet|\bmrec\b|\bbvc\b|colony (?:badminton|tennis|basket)|\b(?:wo)?mens\b|playing surface|^bas\w* ?ball? court$|college|universit|school|\bi+ts?\b|\bii[a-z]+\b|i2it|\biim\b|\bvit\b|\bmit\b|jiit|\bjnu\b|\bjmi\b|\bdtu\b|\bipu\b|hkbk|institute|quarters|\bestates?\b|raheja|community|ammunition|camping|children|\bphase ?\d*$|\bh\d+\b|\bblock\b", re.I)
 # Pools inside housing societies are mapped by name too. Keep only the ones the public can use.
 PUBLIC_POOL = re.compile(r"public|municipal|corporation|pcmc|\bpmc\b|\bbmc\b|\bmcd\b|\bndmc\b|ghmc|bbmp|\bamc\b|\bkmc\b|academy|coaching|training|aquatic|sports", re.I)
 
@@ -323,10 +323,14 @@ out tags center;"""
     raise RuntimeError(f"OpenStreetMap is unavailable: {last}")
 
 
+def good_osm_name(name: str, city: dict) -> bool:
+    return len(name) >= 3 and not (EXCLUDE.search(name) or GENERIC.match(name) or UNNAMED.match(name) or CAMPUS.search(name) or names_another_city(name, city))
+
+
 def from_osm(el: dict, city: dict) -> dict | None:
     tags = el.get("tags", {})
     name = clean_name(tags.get("name:en") or tags.get("name") or "")
-    if len(name) < 3 or EXCLUDE.search(name) or GENERIC.match(name) or UNNAMED.match(name) or CAMPUS.search(name) or names_another_city(name, city) or any(k.startswith("disused:") for k in tags):
+    if not good_osm_name(name, city) or any(k.startswith("disused:") for k in tags):
         return None
     if tags.get("leisure") == "swimming_pool" and tags.get("access") not in ("yes", "public", "customers", "permissive") and not PUBLIC_POOL.search(name):
         return None
@@ -411,7 +415,7 @@ def main() -> int:
                 osm_at = stamp
             except RuntimeError as err:
                 print(f"{city['name']}: {err}; keeping the last OpenStreetMap listings", file=sys.stderr)
-                items += [{**{k: v for k, v in i.items() if k != "slug"}, "_score": 0.0} for i in (previous or {}).get("listings", []) if i["source"] == "osm"]
+                items += [{**{k: v for k, v in i.items() if k != "slug"}, "_score": 0.0} for i in (previous or {}).get("listings", []) if i["source"] == "osm" and good_osm_name(i["name"], city)]
                 osm_at = (previous or {}).get("osmUpdatedAt")
         listings = finish(items, removed)
         if previous and len(listings) < 0.6 * len(previous["listings"]):
