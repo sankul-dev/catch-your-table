@@ -37,6 +37,11 @@ jobs:
             21
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      - name: Number this version
+        run: |
+          VERSION="$(jq -r .expo.version app.json | cut -d. -f1,2).${{ github.run_number }}"
+          jq --arg v "$VERSION" --argjson n "${{ github.run_number }}" '.expo.version = $v | .expo.android.versionCode = $n' app.json > app.tmp && mv app.tmp app.json
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
         env:
@@ -56,8 +61,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete app-latest --yes --cleanup-tag || true
-          gh release create app-latest catch-your-table.apk \
-            --title "Catch Your Table app (Android)" \
+          # Older versions are kept as draft releases: only people with write access can see or download those.
+          if OLD="$(gh release view app-latest --json name,publishedAt --jq '.publishedAt[:19] + " " + .name')"; then
+            WHEN="${OLD%% *}"
+            gh release edit app-latest --draft --tag "app-old-${WHEN//:/-}" --title "${OLD#* } (older, ${WHEN%T*})"
+            gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/app-latest" || true
+          fi
+          gh release create app-latest catch-your-table.apk --latest \
+            --title "Catch Your Table app $VERSION (Android)" \
             --notes "Latest Android build of the Catch Your Table app. Download catch-your-table.apk on your phone and open it to install. You may need to allow installing apps from your browser." \
             --target "${{ github.sha }}"
