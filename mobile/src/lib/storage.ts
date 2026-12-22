@@ -21,7 +21,7 @@ export const publicStore = {
   setItem: async (key: string, value: string): Promise<void> => {
     try {
       if (Platform.OS === "web") globalThis.localStorage?.setItem(key, value);
-      else publicFile(key).write(value);
+      else await publicFile(key).write(value);
     } catch {
       // Storage is full. The copy that ships with the app still works.
     }

@@ -70,6 +70,10 @@ class OpenStreetMap(unittest.TestCase):
         out = from_osm(el, PUNE)
         self.assertEqual((out["id"], out["sports"], out["pincode"]), ("osm-w42", ["cricket", "football"], "411045"))
         self.assertIsNone(from_osm({**el, "tags": {"leisure": "pitch", "name": "City Skate Park", "sport": "skateboard"}}, PUNE))
+        self.assertIsNone(from_osm({**el, "tags": {"leisure": "pitch", "sport": "tennis", "name": "Tennis Court 1"}}, PUNE))
+        self.assertIsNotNone(from_osm({**el, "tags": {"leisure": "stadium", "sport": "cricket", "name": "L.B. Stadium"}}, PUNE))
+        self.assertIsNone(from_osm({**el, "tags": {"leisure": "swimming_pool", "name": "Green Meadows Pool"}}, PUNE))
+        self.assertEqual(from_osm({**el, "tags": {"leisure": "swimming_pool", "name": "PCMC Swimming Pool"}}, PUNE)["sports"], ["swimming"])
         self.assertIsNone(from_osm({**el, "tags": {"leisure": "pitch", "name": "Kabaddi Arena", "sport": "kabaddi"}}, PUNE))
 
 

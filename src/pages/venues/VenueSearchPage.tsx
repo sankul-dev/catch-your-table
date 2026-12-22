@@ -137,7 +137,7 @@ export default function VenueSearchPage() {
         <section aria-labelledby="results-h" className={mobileView === "map" ? "hidden lg:block" : ""}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 id="results-h" className="text-xl font-extrabold text-slate-900">
-              {data ? `${data.total} ${data.total === 1 ? "venue" : "venues"} to book` : "Venues to book"}
+              {data?.total === 0 ? "No venues to book" : data ? `${data.total} ${data.total === 1 ? "venue" : "venues"} to book` : "Venues to book"}
               {sportName ? ` for ${sportName}` : ""}
               {city ? ` in ${city}` : ""}
             </h1>
@@ -157,6 +157,8 @@ export default function VenueSearchPage() {
             <EmptyState title="Couldn't load venues">{errorMessage(search.error)}</EmptyState>
           ) : !data ? (
             <div className="grid gap-5 sm:grid-cols-2">{Array.from({ length: 6 }, (_, i) => <VenueCardSkeleton key={i} />)}</div>
+          ) : data.venues.length === 0 && places.total > 0 ? (
+            <p className="text-sm text-slate-600">Nobody takes bookings here for this search yet, but you can play at the places below.</p>
           ) : data.venues.length === 0 ? (
             <EmptyState
               icon={<Search className="h-6 w-6" />}

@@ -14,6 +14,7 @@ Writes one JSON file per city plus index.json. The daily workflow publishes them
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import os
@@ -32,6 +33,7 @@ BUCKET = "overturemaps-us-west-2"
 REGION = "us-west-2"
 OVERPASS_URLS = ["https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 USER_AGENT = "venue-listings-updater/1.0"
+OSM_BUDGET = 20 * 60  # seconds for all cities together
 MIN_CONFIDENCE = 0.5
 MIN_CONFIDENCE_VAGUE = 0.75  # when only the category says it's a sports place, not the name
 
@@ -80,15 +82,27 @@ EXCLUDE = re.compile(
     r"construct|manufactur|supplier|services?\b|equipment|floorings?|infra\b|goods|\bstores?\b|\bshop\b|jersey|wear\b|pvt|private limited|ltd\b|\bllp\b|"
     r"\bbank\b|branch|hotel|resort|lodg|flats?\b|bhk|apartment|housing|society|parking|metro station|bus stop|cafe|café|restaurant|bakery|"
     r"school(?! ground)|college(?! ground)|vidyalaya|preschool|kids|"
-    r"infosys|symbiosis|\bsiib\b|\bscit\b|lakshadweep|water sports|hockey|handball|ritz|corinthians|sobha|godrej|campus|hilton|sheraton|marriott|hyatt|taj\b|oberoi|poolside|infinity pool|hostel|club ?house|water ?park|trampoline|dog\b|\bspa\b|caterers|office|studio|\bvr\b|police|army|naval|air force|afmc|airsoft|tents?\b|restro|pets?|vip exit|"
+    r"toddler|wading|diving|therapy|private|\bresidenc(?:y|es?)\b|\btowers?\b|homes\b|condo|villas?\b|\bmess\b|\bcdc\b|infosys|wipro|symbiosis|\bsiib\b|\bscit\b|lakshadweep|water sports|hockey|handball|ritz|corinthians|sobha|godrej|campus|hilton|sheraton|marriott|hyatt|taj\b|oberoi|poolside|infinity pool|hostel|club ?house|water ?park|trampoline|dog\b|\bspa\b|caterers|office|studio|\bvr\b|police|army|naval|air force|afmc|airsoft|tents?\b|restro|pets?|vip exit|"
     r"race track|turf club(?!.*(?:football|cricket))|table tennis lover|knocking|tips\b",
     re.I,
 )
 
 
+GENERIC_WORDS = (
+    "a an the and big small main mini new old city central public private community play playing playground indoor outdoor concrete synthetic open box "
+    "swimming swiming swim cricket crickrt tennis lawn table badminton shuttle squash basketball basket football foot soccer volleyball volley pickleball sports sport "
+    "ball pool pools court courts ground grounds field fields pitch pitches net nets turf maidan arena stadium club complex centre center tank academy coaching practice area surface"
+).split()
 GENERIC = re.compile(r"^(?:the )?(?:(?:swimming|cricket|tennis|badminton|basket ?ball|foot ?ball|sports?|table|turf|public|community|play|society|indoor|outdoor|mini|new|central|city) ?)*(?:pool|court|courts|ground|field|turf|stadium|club|complex|cent(?:re|er)|tank)?$", re.I)
+# OpenStreetMap maps every court and pool, many labelled only "Tennis Court 1" or "Big Pool". Initials such as "L.B. Stadium" are real names.
+UNNAMED = re.compile(rf"^(?!.*\b[a-z]\b[\W_]*\b[a-z]\b)[\W_]*(?:(?:{'|'.join(GENERIC_WORDS)}|[a-z]|\d)(?:[\W_]+|$))+$", re.I)
+# Campus and staff grounds that OpenStreetMap maps by name but visitors can't use.
+CAMPUS = re.compile(r"college|universit|school|\bi+ts?\b|\bii[a-z]+\b|i2it|\biim\b|\bvit\b|\bmit\b|jiit|\bjnu\b|\bjmi\b|\bdtu\b|\bipu\b|hkbk|institute|quarters|\bestates?\b|raheja|community|ammunition|camping|children|\bphase ?\d*$|\bh\d+\b|\bblock\b", re.I)
+# Pools inside housing societies are mapped by name too. Keep only the ones the public can use.
+PUBLIC_POOL = re.compile(r"public|municipal|corporation|pcmc|\bpmc\b|\bbmc\b|\bmcd\b|\bndmc\b|ghmc|bbmp|\bamc\b|\bkmc\b|academy|coaching|training|aquatic|sports", re.I)
 
 
+@functools.lru_cache(maxsize=None)
 def norm(text: str) -> str:
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
@@ -167,6 +181,8 @@ FILLER = {"the", "and", "pune", "sports", "sport", "academy", "club", "court", "
 
 
 def same_place(a: dict, b: dict) -> bool:
+    if abs(a["lat"] - b["lat"]) > 0.06 or abs(a["lng"] - b["lng"]) > 0.07:
+        return False
     d = metres(a, b)
     na, nb = norm(a["name"]), norm(b["name"])
     if na == nb and d < (1500 if a["phone"] and b["phone"] and a["phone"] != b["phone"] else 6000):
@@ -202,6 +218,7 @@ def s3():
 
 
 def read_overture(cities: list[dict]) -> tuple[str, dict[str, list[dict]]]:
+    import pyarrow as pa
     import pyarrow.compute as pc
     import pyarrow.fs as fs
     import pyarrow.parquet as pq
@@ -227,10 +244,11 @@ def read_overture(cities: list[dict]) -> tuple[str, dict[str, list[dict]]]:
         path, g, hit = job
         table = pq.ParquetFile(store.open_input_file(path)).read_row_group(g, columns=columns)
         x, y = pc.struct_field(table["bbox"], "xmin"), pc.struct_field(table["bbox"], "ymin")
+        sporty = pc.fill_null(pc.is_in(pc.struct_field(table["taxonomy"], "primary"), pa.array(sorted(SPORT_CATEGORIES))), False)
         out = []
         for c in hit:
             w, s, e, n = c["bbox"]
-            mask = pc.and_(pc.and_(pc.greater_equal(x, w), pc.less(x, e)), pc.and_(pc.greater_equal(y, s), pc.less(y, n)))
+            mask = pc.and_(sporty, pc.and_(pc.and_(pc.greater_equal(x, w), pc.less(x, e)), pc.and_(pc.greater_equal(y, s), pc.less(y, n))))
             out.append((c["slug"], table.filter(mask).to_pylist()))
         return out
 
@@ -282,7 +300,7 @@ def from_overture(row: dict, city: dict) -> dict | None:
 
 # ---------- OpenStreetMap ----------
 
-def read_osm(city: dict) -> list[dict]:
+def read_osm(city: dict, deadline: float) -> list[dict]:
     w, s, e, n = city["bbox"]
     query = f"""[out:json][timeout:90];
 nwr["leisure"~"^(pitch|sports_centre|stadium|swimming_pool|sports_hall)$"]["name"]["access"!~"^(private|no)$"]({s},{w},{n},{e});
@@ -290,9 +308,11 @@ out tags center;"""
     last: Exception | None = None
     for attempt in range(2):
         for url in OVERPASS_URLS:
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"OpenStreetMap is too slow today: {last}")
             try:
                 req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": USER_AGENT})
-                with urllib.request.urlopen(req, timeout=120) as res:
+                with urllib.request.urlopen(req, timeout=100) as res:
                     body = json.load(res)
                 if "elements" in body and not body.get("remark", "").startswith("runtime error"):
                     return body["elements"]
@@ -306,7 +326,9 @@ out tags center;"""
 def from_osm(el: dict, city: dict) -> dict | None:
     tags = el.get("tags", {})
     name = clean_name(tags.get("name:en") or tags.get("name") or "")
-    if len(name) < 3 or EXCLUDE.search(name) or GENERIC.match(name) or names_another_city(name, city) or any(k.startswith("disused:") for k in tags):
+    if len(name) < 3 or EXCLUDE.search(name) or GENERIC.match(name) or UNNAMED.match(name) or CAMPUS.search(name) or names_another_city(name, city) or any(k.startswith("disused:") for k in tags):
+        return None
+    if tags.get("leisure") == "swimming_pool" and tags.get("access") not in ("yes", "public", "customers", "permissive") and not PUBLIC_POOL.search(name):
         return None
     tagged = {OSM_SPORT[s.strip()] for s in tags.get("sport", "").split(";") if s.strip() in OSM_SPORT}
     if tags.get("leisure") == "swimming_pool":
@@ -376,6 +398,7 @@ def main() -> int:
     release, rows = read_overture(cities)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     index, failed = [], False
+    deadline = time.monotonic() + OSM_BUDGET
     removed = set(json.loads((HERE / "removed.json").read_text("utf-8")))
 
     for city in cities:
@@ -384,7 +407,7 @@ def main() -> int:
         osm_at = None
         if not args.no_osm:
             try:
-                items += [i for i in (from_osm(e, city) for e in read_osm(city)) if i]
+                items += [i for i in (from_osm(e, city) for e in read_osm(city, deadline)) if i]
                 osm_at = stamp
             except RuntimeError as err:
                 print(f"{city['name']}: {err}; keeping the last OpenStreetMap listings", file=sys.stderr)

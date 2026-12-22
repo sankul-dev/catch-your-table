@@ -106,7 +106,7 @@ export default function VenuesScreen() {
       </ScrollView>
       {venues.data ? (
         <Text style={[ui.h3, { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 4 }]}>
-          {total} {total === 1 ? "venue" : "venues"} to book
+          {total === 0 ? "No venues to book here yet" : `${total} ${total === 1 ? "venue" : "venues"} to book`}
         </Text>
       ) : null}
     </View>
