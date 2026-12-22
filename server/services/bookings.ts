@@ -44,6 +44,30 @@ export function isOverlapError(err: unknown): boolean {
   return /BookingSlot_no_overlap|23P01|exclusion constraint/i.test(text);
 }
 
+const isDeadlock = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034";
+
+/**
+ * Runs a slot write with its courts locked, so people racing for a court queue up. Without the lock,
+ * simultaneous inserts wait on each other's overlap check and Postgres kills them as a deadlock.
+ */
+async function withCourtsLocked<T>(courtIds: string[], fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  const ids = [...new Set(courtIds)];
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM "Court" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR NO KEY UPDATE`;
+          return fn(tx);
+        },
+        { maxWait: 8000, timeout: 10000 },
+      );
+    } catch (err) {
+      if (!isDeadlock(err) || attempt === 4) throw err;
+      await new Promise((r) => setTimeout(r, randomInt(20, 100) * attempt));
+    }
+  }
+}
+
 export interface SlotRequest {
   courtId: string;
   start: string; // ISO
@@ -135,7 +159,7 @@ export async function createHold(userId: string, venueId: string, requests: Slot
   const fee = platformFee(subtotal, await commissionPct());
   try {
     return await createWithUniqueCode((code) =>
-      prisma.booking.create({
+      withCourtsLocked(slots.map((s) => s.courtId), (tx) => tx.booking.create({
         data: {
           code,
           userId,
@@ -149,7 +173,7 @@ export async function createHold(userId: string, venueId: string, requests: Slot
           slots: { create: slots.map((s) => ({ courtId: s.courtId, startsAt: s.startsAt, endsAt: s.endsAt, pricePaise: s.pricePaise, active: true })) },
         },
         include: { slots: true },
-      }),
+      })),
     );
   } catch (err) {
     if (isOverlapError(err)) throw conflict("Sorry, one or more of those slots was just booked by someone else. Please pick again.");
@@ -171,7 +195,7 @@ export async function createOwnerBooking(
   const subtotal = kind === "BLOCK" ? 0 : slots.reduce((s, x) => s + x.pricePaise, 0);
   try {
     return await createWithUniqueCode((code) =>
-      prisma.booking.create({
+      withCourtsLocked(slots.map((s) => s.courtId), (tx) => tx.booking.create({
         data: {
           code,
           userId: ownerUserId,
@@ -185,7 +209,7 @@ export async function createOwnerBooking(
           slots: { create: slots.map((s) => ({ courtId: s.courtId, startsAt: s.startsAt, endsAt: s.endsAt, pricePaise: kind === "BLOCK" ? 0 : s.pricePaise, active: true })) },
         },
         include: { slots: true },
-      }),
+      })),
     );
   } catch (err) {
     if (isOverlapError(err)) throw conflict("One or more of those slots is already booked.");
@@ -200,12 +224,12 @@ export type ConfirmResult = { outcome: "confirmed" | "already_confirmed" } | { o
  * in the meantime, returns slots_lost so the caller refunds the payment.
  */
 export async function confirmBooking(bookingId: string): Promise<ConfirmResult> {
-  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { slots: { select: { courtId: true } } } });
   if (!booking) throw notFound("Booking not found");
   if (booking.status === "CONFIRMED" || booking.status === "COMPLETED") return { outcome: "already_confirmed" };
   if (booking.status === "CANCELLED") return { outcome: "slots_lost" };
   try {
-    await prisma.$transaction(async (tx) => {
+    await withCourtsLocked(booking.slots.map((s) => s.courtId), async (tx) => {
       if (booking.status === "EXPIRED") {
         await tx.bookingSlot.updateMany({ where: { bookingId }, data: { active: true } });
       }
